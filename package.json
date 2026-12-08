@@ -1,0 +1,11 @@
+{
+  "name": "studyroom",
+  "version": "1.0.0",
+  "description": "A study room for self study and group sessions",
+  "license": "ISC",
+  "author": "Khushaal Singh Tanwar",
+  "devDependencies": {
+    "supabase": "3.5.0"
+  },
+  "private": true
+}
