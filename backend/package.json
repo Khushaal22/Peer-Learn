@@ -1,0 +1,18 @@
+{
+  "name": "backend",
+  "version": "1.0.0",
+  "description": "",
+  "license": "ISC",
+  "author": "",
+  "type": "commonjs",
+  "scripts": {
+    "start": "node src/server.js"
+  },
+  "private": true,
+  "dependencies": {
+    "@supabase/supabase-js": "2.120.0",
+    "dotenv": "18.0.10",
+    "express": "5.3.0",
+    "zod": "4.6.7"
+  }
+}
