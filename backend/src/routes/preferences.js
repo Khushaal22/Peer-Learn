@@ -1,6 +1,6 @@
 const express = require("express");
 const { z } = require("zod");
-const { createUserClient } = require("../config/supabase");
+const requireUser = require("../middleware/requireUser");
 
 const router = express.Router();
 const columns =
@@ -22,31 +22,7 @@ const preferencesSchema = z.strictObject({
   sound_enabled: z.boolean(),
 });
 
-async function requireUser(request, response, next) {
-  const match = request.get("Authorization")?.match(/^Bearer\s+(\S+)$/i);
-
-  if (!match) {
-    return response.status(401).json({ error: "Sign in to access preferences." });
-  }
-
-  const token = match[1];
-  const supabase = createUserClient(token);
-  const { data, error } = await supabase.auth.getUser(token);
-
-  if (error?.status >= 500 || (error && !error.status)) {
-    return response.status(503).json({ error: "Authentication is unavailable." });
-  }
-
-  if (error || !data.user) {
-    return response.status(401).json({ error: "Invalid or expired access token." });
-  }
-
-  response.locals.supabase = supabase;
-  response.locals.userId = data.user.id;
-  next();
-}
-
-router.use(requireUser);
+router.use(requireUser("Sign in to access preferences."));
 
 router.get("/", async (_request, response) => {
   const { supabase, userId } = response.locals;
@@ -65,7 +41,6 @@ router.get("/", async (_request, response) => {
 
 router.put("/", async (request, response) => {
   const result = preferencesSchema.safeParse(request.body);
-
   if (!result.success) {
     return response.status(400).json({
       error: "Invalid preferences.",
@@ -82,7 +57,7 @@ router.put("/", async (request, response) => {
     .single();
 
   if (error) {
-    return response.status(500).json({ error: "Could not save preferences." });
+    return response.status(500).json({ error: "Could save preferences.".replace("Could save", "Could not save") });
   }
 
   return response.json(data);
