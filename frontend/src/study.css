@@ -1,0 +1,69 @@
+.study-main,
+.study-panels {
+    display: grid;
+    min-width: 0;
+    gap: 1rem;
+}
+
+.study-form,
+.study-goal {
+    display: grid;
+    gap: 0.65rem;
+}
+
+.study-goal {
+    margin-top: 1rem;
+    padding-top: 1rem;
+    border-top: 1px solid var(--line);
+}
+
+.study-goal h3,
+.study-goal p,
+.study-list p {
+    margin: 0;
+}
+
+.study-actions,
+.study-task-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.study-task-row {
+    justify-content: space-between;
+}
+
+.study-list {
+    padding: 0;
+    list-style: none;
+}
+
+.study-list:empty {
+    display: none;
+}
+
+.study-list li {
+    display: grid;
+    gap: 0.35rem;
+    padding: 0.75rem 0;
+    border-top: 1px solid var(--line);
+    overflow-wrap: anywhere;
+}
+
+.study-muted {
+    color: var(--muted);
+    font-size: 0.875rem;
+}
+
+.study-form textarea {
+    width: 100%;
+    padding: 0.5rem 0.75rem;
+    border: 1px solid var(--line);
+    border-radius: 0.7rem;
+    background: var(--field);
+    color: var(--text);
+    font: inherit;
+    resize: vertical;
+}

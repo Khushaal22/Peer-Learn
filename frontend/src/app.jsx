@@ -36,7 +36,7 @@ function SignIn() {
 
   return (
     <details className="panel">
-      <summary>Sign in to sync preferences</summary>
+      <summary>Sign in to sync your study data</summary>
 
       <form className="sign-in" onSubmit={signIn}>
         <label>
@@ -157,6 +157,7 @@ function SoloDesk({ session, authReady, signOutMessage, onSignOut }) {
           <FocusTimer
             preferences={preferences}
             storageKey={`studyroom:${userKey}:timer`}
+            session={session}
           />
 
           <aside className="settings-column" aria-label="Desk settings">
@@ -208,10 +209,7 @@ export default function App() {
 
     try {
       const { error } = await supabase.auth.signOut();
-
-      if (error) {
-        setSignOutMessage(error.message);
-      }
+      if (error) setSignOutMessage(error.message);
     } catch {
       setSignOutMessage("Could not sign out. Try again.");
     }
