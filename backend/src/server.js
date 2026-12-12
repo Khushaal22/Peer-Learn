@@ -3,6 +3,7 @@ require("dotenv").config({ path: ".env.local" });
 const express = require("express");
 const preferencesRouter = require("./routes/preferences");
 const studyRouter = require("./routes/study");
+const roomsRouter = require("./routes/rooms");
 
 const app = express();
 const host = "127.0.0.1";
@@ -15,6 +16,7 @@ app.get("/api/health", (_request, response) => {
 });
 
 app.use("/api/preferences", preferencesRouter);
+app.use("/api/rooms", roomsRouter);
 app.use("/api", studyRouter);
 
 app.use((error, _request, response, _next) => {
