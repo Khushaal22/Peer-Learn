@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import FocusTimer from "./components/FocusTimer.jsx";
 import PreferencesForm from "./components/PreferencesForm.jsx";
+import RoomsPanel from "./components/RoomsPanel.jsx";
 import { defaultPreferences, requestPreferences } from "./lib/preferences.js";
 import { readStorage, writeStorage } from "./lib/storage.js";
 import { supabase } from "./lib/supabase.js";
@@ -177,6 +178,7 @@ function SoloDesk({ session, authReady, signOutMessage, onSignOut }) {
               />
             )}
 
+            {session && <RoomsPanel session={session} />}
             {authReady && !session && supabase && <SignIn />}
           </aside>
         </div>
@@ -195,7 +197,6 @@ export default function App() {
 
     const { data } = supabase.auth.onAuthStateChange((event, nextSession) => {
       setSession(nextSession);
-
       if (event === "INITIAL_SESSION") {
         setAuthReady(true);
       }

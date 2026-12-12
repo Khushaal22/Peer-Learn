@@ -1,0 +1,51 @@
+.rooms-panel,
+.room-view {
+  display: grid;
+  gap: 0.85rem;
+  min-width: 0;
+}
+
+.rooms-panel h2,
+.rooms-panel h3,
+.rooms-panel p {
+  margin: 0;
+}
+
+.room-view {
+  padding-top: 0.85rem;
+  border-top: 1px solid var(--line);
+}
+
+.rooms-list {
+  display: grid;
+  gap: 0.65rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.rooms-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  overflow-wrap: anywhere;
+}
+
+.room-member {
+  display: grid;
+  gap: 0.2rem;
+  min-width: 0;
+}
+
+.room-account-id {
+  display: block;
+  margin-top: 0.5rem;
+  overflow-wrap: anywhere;
+}
+
+.room-meta {
+  color: var(--muted);
+  font-size: 0.85rem;
+}
