@@ -6,7 +6,7 @@ const durationFields = [
   { name: "long_break_minutes", label: "Long break minutes", max: 60 },
 ];
 
-export default function PreferencesForm({ preferences, onSave }) {
+export default function PreferencesForm({ preferences, onSave, showTheme = true, disabled = false }) {
   const [draft, setDraft] = useState(preferences);
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState("");
@@ -35,7 +35,7 @@ export default function PreferencesForm({ preferences, onSave }) {
     <section className="panel">
       <h2>Timer preferences</h2>
       <form onSubmit={save}>
-        <fieldset disabled={saving}>
+        <fieldset disabled={saving || disabled}>
           <div className="fields">
             {durationFields.map(({ name, label, max }) => (
               <label key={name}>
@@ -54,7 +54,7 @@ export default function PreferencesForm({ preferences, onSave }) {
                 />
               </label>
             ))}
-            <label>
+            {showTheme && <label>
               Theme
               <select
                 value={draft.theme}
@@ -64,7 +64,7 @@ export default function PreferencesForm({ preferences, onSave }) {
                 <option value="light">Light</option>
                 <option value="dark">Dark</option>
               </select>
-            </label>
+            </label>}
           </div>
           <label className="checkbox">
             <input

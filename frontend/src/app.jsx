@@ -1,228 +1,281 @@
-import { useEffect, useState } from "react";
-import FocusTimer from "./components/FocusTimer.jsx";
-import PreferencesForm from "./components/PreferencesForm.jsx";
-import RoomsPanel from "./components/RoomsPanel.jsx";
-import { defaultPreferences, requestPreferences } from "./lib/preferences.js";
-import { readStorage, writeStorage } from "./lib/storage.js";
+import { useEffect, useRef, useState } from "react";
+import AuthPage from "./components/AuthPage.jsx";
+import SoloRoom from "./components/SoloRoom.jsx";
 import { supabase } from "./lib/supabase.js";
-import "./app.css";
+import "./dashboard.css";
+import "./auth.css";
 
-const guestPreferencesKey = "studyroom:guest:preferences";
+const homeRoute = "#home";
+const guestRoute = "#guest-room";
+const soloRoute = "#solo-room";
 
-function SignIn() {
-  const [message, setMessage] = useState("");
-  const [submitting, setSubmitting] = useState(false);
+function authRoute(mode, returnToSolo = false) {
+  return `#${mode}${returnToSolo ? "?next=solo-room" : ""}`;
+}
 
-  async function signIn(event) {
-    event.preventDefault();
-    const fields = new FormData(event.currentTarget);
-    setSubmitting(true);
-    setMessage("");
+function readRoute() {
+  const [page, query] = window.location.hash.slice(1).split("?", 2);
+  const returnToSolo = new URLSearchParams(query).get("next") === "solo-room";
+  return { page, returnToSolo };
+}
 
-    try {
-      const { error } = await supabase.auth.signInWithPassword({
-        email: String(fields.get("email")).trim(),
-        password: String(fields.get("password")),
-      });
+function replaceRoute(hash) {
+  window.history.replaceState(window.history.state, "", hash);
+  return readRoute();
+}
 
-      if (error) {
-        setMessage(error.message);
-      }
-    } catch {
-      setMessage("Could not reach Supabase. Try again.");
-    } finally {
-      setSubmitting(false);
-    }
-  }
+function getAccountName(user) {
+  const name = user.user_metadata?.display_name;
+  return typeof name === "string" && name.trim() ? name.trim() : "";
+}
+
+function Header({ session, ready, signingOut, onSignOut }) {
+  const name = session ? getAccountName(session.user) : "";
 
   return (
-    <details className="panel">
-      <summary>Sign in to sync your study data</summary>
+    <header className="sr-header">
+      <div className="sr-shell sr-nav sr-nav-auth">
+        <a className="sr-brand" href={homeRoute}>
+          <span className="sr-brand-mark" aria-hidden="true">
+            <span />
+            <span />
+          </span>
+          StudyRoom
+        </a>
 
-      <form className="sign-in" onSubmit={signIn}>
-        <label>
-          Email
-          <input
-            name="email"
-            type="email"
-            autoComplete="username"
-            required
-          />
-        </label>
+        {session ? (
+          <div className="sr-account-controls">
+            {name ? (
+              <span className="sr-account sr-account-name" title={name}>
+                {name}
+              </span>
+            ) : (
+              <span className="sr-account-icon" role="img" aria-label="Your account">
+                {(session.user.email?.trim().charAt(0) || "U").toUpperCase()}
+              </span>
+            )}
 
-        <label>
-          Password
-          <input
-            name="password"
-            type="password"
-            autoComplete="current-password"
-            required
-          />
-        </label>
-
-        <button className="primary" type="submit" disabled={submitting}>
-          {submitting ? "Signing in…" : "Sign in"}
-        </button>
-
-        {message && <p role="alert">{message}</p>}
-      </form>
-    </details>
+            <button
+              className="sr-button sr-button-outline"
+              type="button"
+              onClick={onSignOut}
+              disabled={signingOut}
+            >
+              {signingOut ? "Signing out…" : "Sign Out"}
+            </button>
+          </div>
+        ) : ready ? (
+          <a className="sr-button sr-button-outline" href={authRoute("sign-in")}>
+            Sign In
+          </a>
+        ) : (
+          <span className="sr-nav-placeholder" aria-hidden="true" />
+        )}
+      </div>
+    </header>
   );
 }
 
-function SoloDesk({ session, authReady, signOutMessage, onSignOut }) {
-  const [preferences, setPreferences] = useState(() =>
-    session
-      ? defaultPreferences
-      : readStorage(guestPreferencesKey, defaultPreferences),
+function BookIllustration({ room = false }) {
+  return (
+    <div className={room ? "sr-art sr-room-art" : "sr-art"} aria-hidden="true">
+      <div className="sr-art-glow" />
+      <div className="sr-orbit sr-orbit-outer" />
+      <div className="sr-orbit sr-orbit-inner" />
+      <div className="sr-book">
+        <span className="sr-book-page" />
+        <span className="sr-book-page" />
+      </div>
+    </div>
   );
-  const [loading, setLoading] = useState(Boolean(session));
-  const [loadError, setLoadError] = useState("");
-  const [attempt, setAttempt] = useState(0);
-  const userKey = session?.user.id ?? "guest";
+}
+
+function Dashboard({ onSoloRoom }) {
+  return (
+    <main id="home" className="sr-shell sr-dashboard">
+      <section className="sr-hero" aria-labelledby="welcome-title">
+        <div className="sr-hero-content">
+          <h1 id="welcome-title">
+            A quiet place
+            <br />
+            to <em>focus.</em>
+          </h1>
+          <p>
+            Make room for deep work, one study session at a time.
+            Settle in and give your attention to what matters.
+          </p>
+
+          <div className="sr-actions">
+            <button className="sr-button sr-button-primary" type="button" onClick={onSoloRoom}>
+              Solo Room <span aria-hidden="true">↗</span>
+            </button>
+            <a className="sr-button sr-button-secondary" href="#guest-room">
+              Start Study <span aria-hidden="true">→</span>
+            </a>
+          </div>
+
+          <p className="sr-hero-note">Start Study opens a guest room instantly.</p>
+        </div>
+
+        <BookIllustration />
+      </section>
+
+      <section id="about" className="sr-about" aria-labelledby="about-title">
+        <h2 id="about-title">About StudyRoom</h2>
+        <p>
+          StudyRoom is a distraction-free space for individual study. Open a room,
+          settle into your work, and build a more focused study routine at your own pace.
+        </p>
+      </section>
+    </main>
+  );
+}
+
+function GuestStudySpace() {
+  const title = useRef(null);
 
   useEffect(() => {
-    if (!session) return;
-
-    const controller = new AbortController();
-
-    async function loadPreferences() {
-      try {
-        const data = await requestPreferences(
-          session,
-          undefined,
-          controller.signal,
-        );
-
-        if (!controller.signal.aborted) {
-          setPreferences(data);
-          setLoadError("");
-        }
-      } catch (error) {
-        if (!controller.signal.aborted) {
-          setLoadError(error.message);
-        }
-      } finally {
-        if (!controller.signal.aborted) {
-          setLoading(false);
-        }
-      }
-    }
-
-    loadPreferences();
-    return () => controller.abort();
-  }, [session, attempt]);
-
-  async function savePreferences(nextPreferences) {
-    if (session) {
-      const saved = await requestPreferences(session, nextPreferences);
-      setPreferences(saved);
-      return;
-    }
-
-    if (!writeStorage(guestPreferencesKey, nextPreferences)) {
-      throw new Error("This browser could not save your preferences.");
-    }
-
-    setPreferences(nextPreferences);
-  }
-
-  function retryLoad() {
-    setLoadError("");
-    setLoading(true);
-    setAttempt((current) => current + 1);
-  }
+    title.current?.focus();
+  }, []);
 
   return (
-    <main className="desk" data-theme={preferences.theme}>
-      <div className="desk-content">
-        <header className="topbar">
-          <a className="brand" href="/" aria-label="StudyRoom home">
-            <span className="brand-mark" aria-hidden="true">SR</span>
-            StudyRoom
+    <main className="sr-shell sr-dashboard">
+      <section className="sr-hero sr-room" aria-labelledby="room-title">
+        <div className="sr-hero-content">
+          <h1 id="room-title" ref={title} tabIndex={-1}>Guest study room</h1>
+          <p>Your guest space is ready. Take a moment to settle in and start studying.</p>
+          <a className="sr-button sr-button-secondary" href={homeRoute}>
+            <span aria-hidden="true">←</span> Back to Home
           </a>
-
-          {session && (
-            <div className="account">
-              <span>{session.user.email}</span>
-              <button type="button" onClick={onSignOut}>
-                Sign out
-              </button>
-            </div>
-          )}
-        </header>
-
-        {signOutMessage && <p role="alert">{signOutMessage}</p>}
-
-        <div className="desk-grid">
-          <FocusTimer
-            preferences={preferences}
-            storageKey={`studyroom:${userKey}:timer`}
-            session={session}
-          />
-
-          <aside className="settings-column" aria-label="Desk settings">
-            {loading ? (
-              <p className="panel" role="status">
-                Loading your preferences…
-              </p>
-            ) : loadError ? (
-              <section className="panel">
-                <p role="alert">{loadError}</p>
-                <button type="button" onClick={retryLoad}>Retry</button>
-              </section>
-            ) : (
-              <PreferencesForm
-                preferences={preferences}
-                onSave={savePreferences}
-              />
-            )}
-
-            {session && <RoomsPanel session={session} />}
-            {authReady && !session && supabase && <SignIn />}
-          </aside>
         </div>
-      </div>
+
+        <BookIllustration room />
+      </section>
     </main>
   );
 }
 
 export default function App() {
+  const [route, setRoute] = useState(readRoute);
   const [session, setSession] = useState(null);
-  const [authReady, setAuthReady] = useState(false);
-  const [signOutMessage, setSignOutMessage] = useState("");
+  const [ready, setReady] = useState(!supabase);
+  const [signingOut, setSigningOut] = useState(false);
+  const [signOutError, setSignOutError] = useState("");
+  const inSolo = route.page === "solo-room";
+  const inGuest = route.page === "guest-room";
+  const inAuth = route.page === "sign-in" || route.page === "sign-up";
+
+  useEffect(() => {
+    function handleNavigation() {
+      setRoute(readRoute());
+    }
+
+    window.addEventListener("hashchange", handleNavigation);
+    return () => window.removeEventListener("hashchange", handleNavigation);
+  }, []);
 
   useEffect(() => {
     if (!supabase) return;
 
-    const { data } = supabase.auth.onAuthStateChange((event, nextSession) => {
+    const { data } = supabase.auth.onAuthStateChange((_event, nextSession) => {
       setSession(nextSession);
-      if (event === "INITIAL_SESSION") {
-        setAuthReady(true);
-      }
+      setReady(true);
     });
 
     return () => data.subscription.unsubscribe();
   }, []);
 
+  useEffect(() => {
+    if (!ready || signingOut) return;
+
+    if (inSolo && !session) {
+      setRoute(replaceRoute(authRoute("sign-in", true)));
+    } else if (inAuth && session) {
+      setRoute(replaceRoute(route.returnToSolo ? soloRoute : homeRoute));
+    }
+  }, [ready, signingOut, inSolo, inAuth, session, route.returnToSolo]);
+
+  useEffect(() => {
+    if (route.page === "about") {
+      document.getElementById("about")?.scrollIntoView();
+    } else {
+      window.scrollTo(0, 0);
+    }
+  }, [route.page]);
+
+  function openSoloRoom() {
+    window.location.hash = soloRoute;
+  }
+
   async function signOut() {
-    setSignOutMessage("");
+    if (!supabase || signingOut) return;
+
+    setSigningOut(true);
+    setSignOutError("");
 
     try {
-      const { error } = await supabase.auth.signOut();
-      if (error) setSignOutMessage(error.message);
+      const { error } = await supabase.auth.signOut({ scope: "local" });
+      if (error) throw error;
+
+      setRoute(replaceRoute(homeRoute));
+      setSession(null);
     } catch {
-      setSignOutMessage("Could not sign out. Try again.");
+      setSignOutError("Could not sign out. Try again.");
+    } finally {
+      setSigningOut(false);
     }
   }
 
+  let content = <Dashboard onSoloRoom={openSoloRoom} />;
+
+  if (inGuest) {
+    content = <GuestStudySpace />;
+  } else if (inSolo && session) {
+    return (
+      <SoloRoom
+        key={session.user.id}
+        session={session}
+        accountName={getAccountName(session.user)}
+        signingOut={signingOut}
+        signOutError={signOutError}
+        onSignOut={signOut}
+      />
+    );
+  } else if (inAuth && ready && !session) {
+    const signingUp = route.page === "sign-up";
+
+    content = (
+      <AuthPage
+        key={route.page}
+        signingUp={signingUp}
+        alternateHref={authRoute(
+          signingUp ? "sign-in" : "sign-up",
+          route.returnToSolo,
+        )}
+      />
+    );
+  } else if (inSolo || inAuth) {
+    content = (
+      <main className="sr-shell sr-dashboard">
+        <p role="status">Checking your session…</p>
+      </main>
+    );
+  }
+
   return (
-    <SoloDesk
-      key={session?.user.id ?? "guest"}
-      session={session}
-      authReady={authReady}
-      signOutMessage={signOutMessage}
-      onSignOut={signOut}
-    />
+    <div className="sr-app">
+      <Header
+        session={session}
+        ready={ready}
+        signingOut={signingOut}
+        onSignOut={signOut}
+      />
+
+      {signOutError && (
+        <p className="sr-shell sr-auth-error" role="alert">{signOutError}</p>
+      )}
+
+      {content}
+    </div>
   );
 }

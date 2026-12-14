@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
     createTask,
     finishSession,
@@ -18,9 +18,13 @@ export default function StudyPanel({
     focusMs,
     breakMs,
     pending,
+    drafts,
     onSelectGoal,
+    onGoalRenamed,
     onPrepareFinish,
     onClearGoal,
+    renderGoals,
+    onStudy,
 }) {
     const [study, setStudy] = useState({ tasks: [], sessions: [] });
     const [loading, setLoading] = useState(true);
@@ -32,6 +36,7 @@ export default function StudyPanel({
     const [canDiscard, setCanDiscard] = useState(false);
     const [renameId, setRenameId] = useState("");
     const saving = useRef(false);
+    const carryDialog = useRef(null);
 
     useEffect(() => {
         const controller = new AbortController();
@@ -54,11 +59,15 @@ export default function StudyPanel({
         return () => controller.abort();
     }, [session, revision]);
 
-    function refresh() {
+    const refresh = useCallback(() => {
         setLoading(true);
         setLoadError("");
         setRevision((current) => current + 1);
-    }
+    }, []);
+
+    useEffect(() => {
+        onStudy?.({ ...study, loading, loadError, refresh });
+    }, [study, loading, loadError, onStudy, refresh]);
 
     async function save(action, successMessage) {
         if (saving.current) return;
@@ -95,7 +104,8 @@ export default function StudyPanel({
         const editing = renameId;
         save(async () => {
             if (editing) {
-                await renameTask(session, editing, title);
+                const task = await renameTask(session, editing, title);
+                onGoalRenamed?.(task ?? { id: editing, title });
                 setRenameId("");
             } else {
                 await createTask(session, title);
@@ -123,20 +133,27 @@ export default function StudyPanel({
     function finish(outcome, note) {
         save(async () => {
             const payload = pending ?? onPrepareFinish(outcome, note);
-            await finishSession(session, payload);
+            const row = await finishSession(session, payload);
             onClearGoal({ resetTimer: true });
+            setStudy((current) => ({
+                tasks: current.tasks.map((task) => task.id === row.task_id ? {
+                    ...task,
+                    is_done: row.outcome === "done",
+                    resume_note: row.resume_note,
+                } : task),
+                sessions: [row, ...current.sessions.filter((entry) => entry.id !== row.id)],
+            }));
             refresh();
         }, "Session saved.");
     }
 
     function submitFinish(event) {
         event.preventDefault();
-        const outcome = event.nativeEvent.submitter?.value;
-        if (outcome !== "done" && outcome !== "carry_forward") return;
-
         const fields = new FormData(event.currentTarget);
         const note = String(fields.get("resume_note")).trim();
-        finish(outcome, outcome === "carry_forward" ? note : "");
+        event.currentTarget.reset();
+        carryDialog.current.close();
+        finish("carry_forward", note);
     }
 
     function discardGoal() {
@@ -150,11 +167,19 @@ export default function StudyPanel({
     const editingTask = study.tasks.find((task) => task.id === renameId);
     const goalTask = study.tasks.find((task) => task.id === goal?.taskId);
     const titles = new Map(study.tasks.map((task) => [task.id, task.title]));
+    const savedTotals = new Map();
+    for (const row of study.sessions) {
+        const total = savedTotals.get(row.task_id) ?? { focusMs: 0, breakMs: 0 };
+        savedTotals.set(row.task_id, {
+            focusMs: total.focusMs + row.focus_ms,
+            breakMs: total.breakMs + row.break_ms,
+        });
+    }
 
-    return (
-        <div className="study-panels">
+    const goals = (
             <section className="panel" aria-labelledby="study-tasks-title">
                 <h2 id="study-tasks-title">Study tasks</h2>
+                <p className="study-muted">{openTasks.length} open · {study.tasks.length - openTasks.length} completed</p>
 
                 {loading && <p role="status">Loading study data…</p>}
                 {loadError && (
@@ -191,12 +216,22 @@ export default function StudyPanel({
                 </form>
 
                 <ul className="study-list">
-                    {study.tasks.map((task) => (
-                        <li key={task.id}>
+                    {study.tasks.map((task) => {
+                        const active = task.id === goal?.taskId;
+                        const saved = savedTotals.get(task.id);
+                        const draft = active ? { focusMs, breakMs } : drafts?.[task.id];
+                        const alreadySaved = active && pending
+                            && study.sessions.some((row) => row.id === pending.session_id);
+                        const shown = alreadySaved ? null : draft;
+
+                        return (
+                        <li key={task.id} data-completed={task.is_done}>
                             <div className="study-task-row">
                                 <div>
                                     <strong>{task.title}</strong>
-                                    {task.is_done && <span className="study-muted"> · Done</span>}
+                                    <span className="study-muted">
+                                        {" · "}{task.is_done ? "Done" : active ? "Current goal" : "Open"}
+                                    </span>
                                 </div>
                                 <button
                                     type="button"
@@ -207,16 +242,21 @@ export default function StudyPanel({
                                     Rename
                                 </button>
                             </div>
-                            {task.resume_note && <p>Resume at {task.resume_note}</p>}
+                            <p className="study-muted">
+                                Focus {durationText((saved?.focusMs ?? 0) + (shown?.focusMs ?? 0))}
+                                {" · "}Break {durationText((saved?.breakMs ?? 0) + (shown?.breakMs ?? 0))}
+                            </p>
+                            {task.resume_note && <p>Resume note: {task.resume_note}</p>}
                         </li>
-                    ))}
+                        );
+                    })}
                 </ul>
 
-                {!goal && openTasks.length > 0 && (
+                {!pending && openTasks.length > 0 && (
                     <label>
                         Current focus goal
-                        <select value="" onChange={selectGoal} disabled={busy || loading}>
-                            <option value="">Choose an open task</option>
+                        <select value={goal?.taskId ?? ""} onChange={selectGoal} disabled={busy || loading}>
+                            <option value="" disabled>Choose an open task</option>
                             {openTasks.map((task) => (
                                 <option key={task.id} value={task.id}>{task.title}</option>
                             ))}
@@ -242,39 +282,52 @@ export default function StudyPanel({
                                 )}
                             </div>
                         ) : (
-                            <form className="study-form" onSubmit={submitFinish} key={goal.taskId}>
-                                <label>
-                                    Resume note for Carry forward
-                                    <textarea name="resume_note" maxLength={500} rows={2} />
-                                </label>
+                            <>
                                 <div className="study-actions">
                                     <button
-                                        type="submit"
-                                        value="done"
+                                        type="button"
                                         className="primary"
                                         disabled={busy || focusMs + breakMs === 0}
+                                        onClick={() => finish("done", "")}
                                     >
                                         Done
                                     </button>
                                     <button
-                                        type="submit"
-                                        value="carry_forward"
+                                        type="button"
                                         disabled={busy || focusMs + breakMs === 0}
+                                        onClick={() => carryDialog.current.showModal()}
                                     >
                                         Carry forward
                                     </button>
-                                    {focusMs + breakMs === 0 && (
-                                        <button type="button" disabled={busy} onClick={discardGoal}>
-                                            Clear goal
-                                        </button>
-                                    )}
+                                    <button type="button" disabled={busy} onClick={discardGoal}>
+                                        Clear goal
+                                    </button>
                                 </div>
-                            </form>
+                                <dialog className="solo-dialog panel" ref={carryDialog} aria-labelledby="carry-title" key={goal.taskId}>
+                                    <h2 id="carry-title">Carry forward</h2>
+                                    <form className="study-form" onSubmit={submitFinish}>
+                                        <label>
+                                            Resume note (optional)
+                                            <textarea name="resume_note" maxLength={500} rows={3} />
+                                        </label>
+                                        <div className="study-actions">
+                                            <button className="primary" type="submit">Save session</button>
+                                            <button type="button" onClick={() => carryDialog.current.close()}>Cancel</button>
+                                        </div>
+                                    </form>
+                                </dialog>
+                            </>
                         )}
                     </div>
                 )}
             </section>
+    );
 
+    if (renderGoals) return renderGoals(goals);
+
+    return (
+        <div className="study-panels">
+            {goals}
             <section className="panel" aria-labelledby="study-history-title">
                 <h2 id="study-history-title">Study history</h2>
                 {!loading && !loadError && study.sessions.length === 0 && (
@@ -283,7 +336,7 @@ export default function StudyPanel({
                 <ul className="study-list">
                     {study.sessions.map((row) => (
                         <li key={row.id}>
-                            <strong>{titles.get(row.task_id) ?? "Study task"}</strong>
+                            <strong>{row.task_title ?? titles.get(row.task_id) ?? "Study task"}</strong>
                             <p>
                                 {row.outcome === "done" ? "Done" : "Carried forward"}
                                 {" · "}Focus {durationText(row.focus_ms)}
@@ -292,7 +345,7 @@ export default function StudyPanel({
                             <time className="study-muted" dateTime={row.finished_at}>
                                 {new Date(row.finished_at).toLocaleString()}
                             </time>
-                            {row.resume_note && <p>Resume at {row.resume_note}</p>}
+                            {row.resume_note && <p>Resume note: {row.resume_note}</p>}
                         </li>
                     ))}
                 </ul>

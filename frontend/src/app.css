@@ -191,7 +191,7 @@ body {
   margin-top: 1rem;
 }
 
-label {
+.desk label {
   display: grid;
   gap: 0.35rem;
   color: var(--muted);
@@ -204,16 +204,16 @@ label {
   margin-block: 1rem;
 }
 
-fieldset {
+.desk fieldset {
   min-width: 0;
   margin: 0;
   padding: 0;
   border: 0;
 }
 
-button,
-input,
-select {
+.desk button,
+.desk input,
+.desk select {
   min-height: 2.75rem;
   padding: 0.45rem 0.75rem;
   border: 1px solid var(--line);
@@ -223,18 +223,18 @@ select {
   font: inherit;
 }
 
-input:not([type="checkbox"]),
-select {
+.desk input:not([type="checkbox"]),
+.desk select {
   width: 100%;
 }
 
-input[type="checkbox"] {
+.desk input[type="checkbox"] {
   min-height: auto;
   accent-color: var(--accent);
 }
 
-button,
-summary {
+.desk button,
+.desk summary {
   cursor: pointer;
 }
 
@@ -244,7 +244,7 @@ summary {
   color: var(--focus-text);
 }
 
-button.primary,
+.desk button.primary,
 .mode-switch button[aria-pressed="true"] {
   border-color: var(--accent);
   background: var(--accent);
@@ -252,12 +252,12 @@ button.primary,
   font-weight: 650;
 }
 
-button:disabled {
+.desk button:disabled {
   cursor: wait;
   opacity: 0.65;
 }
 
-:focus-visible {
+.desk :focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 3px;
 }

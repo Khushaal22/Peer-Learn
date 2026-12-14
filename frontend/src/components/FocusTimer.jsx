@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { readStorage, writeStorage } from "../lib/storage.js";
+import { settleStudy, studyTotals } from "../lib/timer.js";
 import StudyPanel from "./StudyPanel.jsx";
 
 const phases = {
@@ -13,32 +14,10 @@ const initialTimer = {
   remainingMs: null,
   endsAt: null,
   study: null,
+  drafts: {},
 };
 
 const maxDuration = 2_147_483_647;
-
-function studyTotals(timer, now) {
-  const study = timer.study;
-  const elapsed = study?.segmentStartedAt != null && timer.endsAt != null
-    ? Math.max(0, Math.min(now, timer.endsAt) - study.segmentStartedAt)
-    : 0;
-  const isFocus = timer.phase === "focus_minutes";
-
-  return {
-    focusMs: (study?.focusMs ?? 0) + (isFocus ? elapsed : 0),
-    breakMs: (study?.breakMs ?? 0) + (isFocus ? 0 : elapsed),
-  };
-}
-
-function settleStudy(timer, now) {
-  if (!timer.study) return null;
-
-  return {
-    ...timer.study,
-    ...studyTotals(timer, now),
-    segmentStartedAt: null,
-  };
-}
 
 function playChime(audio) {
   if (audio?.state !== "running") return;
@@ -53,7 +32,9 @@ function playChime(audio) {
   tone.stop(audio.currentTime + 0.2);
 }
 
-export default function FocusTimer({ preferences, storageKey, session }) {
+export default function FocusTimer({
+  preferences, storageKey, session, renderTimer, renderGoals, onClock, onStudy, onSettings,
+}) {
   const [timer, setTimer] = useState(() => readStorage(storageKey, initialTimer));
   const [now, setNow] = useState(Date.now);
   const [timerError, setTimerError] = useState("");
@@ -74,7 +55,7 @@ export default function FocusTimer({ preferences, storageKey, session }) {
   function commit(nextTimer, at) {
     const saved = writeStorage(storageKey, nextTimer);
 
-    if (!saved && (nextTimer.study || currentTimer.current.study)) {
+    if (!saved && (nextTimer.study || currentTimer.current.study || Object.keys(nextTimer.drafts ?? {}).length)) {
       throw new Error("This browser could not save your active study session.");
     }
 
@@ -124,6 +105,7 @@ export default function FocusTimer({ preferences, storageKey, session }) {
   function selectPhase(nextPhase) {
     runTimerAction((current, at) => {
       commit({
+        ...current,
         phase: nextPhase,
         remainingMs: null,
         endsAt: null,
@@ -167,17 +149,23 @@ export default function FocusTimer({ preferences, storageKey, session }) {
 
   function selectGoal(task) {
     const current = currentTimer.current;
-    if (current.study) return;
+    if (current.study?.pending || current.study?.taskId === task.id) return;
 
     const at = Date.now();
+    const drafts = { ...current.drafts };
+    const previous = settleStudy(current, at);
+    if (previous) drafts[previous.taskId] = previous;
+    const draft = drafts[task.id];
+    delete drafts[task.id];
 
     commit({
       ...current,
+      drafts,
       study: {
         taskId: task.id,
         title: task.title,
-        focusMs: 0,
-        breakMs: 0,
+        focusMs: draft?.focusMs ?? 0,
+        breakMs: draft?.breakMs ?? 0,
         segmentStartedAt: current.endsAt > at ? at : null,
         pending: null,
       },
@@ -222,11 +210,21 @@ export default function FocusTimer({ preferences, storageKey, session }) {
   }
 
   function clearGoal({ resetTimer = false } = {}) {
-    const next = resetTimer
-      ? initialTimer
-      : { ...currentTimer.current, study: null };
+    const current = currentTimer.current;
+    const at = Date.now();
+    const drafts = { ...current.drafts };
+    const previous = settleStudy(current, at);
+    if (previous && !resetTimer && !previous.pending) {
+      drafts[previous.taskId] = previous;
+    }
+    commit({ ...(resetTimer ? initialTimer : current), drafts, study: null }, at);
+  }
 
-    commit(next, Date.now());
+  function updateGoalTitle(task) {
+    const current = currentTimer.current;
+    if (current.study?.taskId === task.id) {
+      commit({ ...current, study: { ...current.study, title: task.title } }, Date.now());
+    }
   }
 
   const seconds = Math.ceil(remainingMs / 1000);
@@ -234,11 +232,15 @@ export default function FocusTimer({ preferences, storageKey, session }) {
   const secondsText = String(seconds % 60).padStart(2, "0");
   const idleAction = timer.remainingMs === null ? "Start" : "Resume";
   const action = running ? "Pause" : finished ? "Start again" : idleAction;
+  const clock = `${minutesText}:${secondsText}`;
 
-  return (
-    <div className="study-main">
+  useEffect(() => {
+    onClock?.(clock);
+  }, [clock, onClock]);
+
+  const timerCard = (
       <section className="timer-card" aria-labelledby="solo-desk-title">
-        <h1 id="solo-desk-title">Solo desk</h1>
+        <h2 id="solo-desk-title">Study timer</h2>
 
         <div className="controls mode-switch" role="group" aria-label="Timer mode">
           {Object.entries(phases).map(([value, label]) => (
@@ -255,11 +257,14 @@ export default function FocusTimer({ preferences, storageKey, session }) {
         </div>
 
         <div className="countdown" role="timer">
-          {minutesText}:{secondsText}
+          {clock}
         </div>
 
         {finished && !pending && <p role="status">{phases[phase]} complete.</p>}
         {timerError && <p role="alert">{timerError}</p>}
+        <p className="solo-timer-goal">
+          {study ? <>Focus goal <strong>{study.title}</strong></> : "Choose a task to track your study time."}
+        </p>
 
         <div className="controls timer-actions">
           <button className="primary" type="button" onClick={toggleTimer}
@@ -270,18 +275,27 @@ export default function FocusTimer({ preferences, storageKey, session }) {
             disabled={Boolean(pending)}>
             Reset
           </button>
+          {onSettings && <button type="button" onClick={onSettings}>Timer settings</button>}
         </div>
       </section>
+  );
 
+  return (
+    <div className="study-main">
+      {renderTimer ? renderTimer(timerCard) : timerCard}
       <StudyPanel
         session={session}
         goal={study}
         focusMs={focusMs}
         breakMs={breakMs}
         pending={pending}
+        drafts={timer.drafts}
         onSelectGoal={selectGoal}
+        onGoalRenamed={updateGoalTitle}
         onPrepareFinish={prepareFinish}
         onClearGoal={clearGoal}
+        renderGoals={renderGoals}
+        onStudy={onStudy}
       />
     </div>
   );

@@ -1,0 +1,80 @@
+.sr-nav.sr-nav-auth {
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+
+.sr-account-controls {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: clamp(0.45rem, 2vw, 0.85rem);
+}
+
+.sr-account-name {
+  max-width: clamp(3rem, 22vw, 11rem);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sr-account-icon {
+  display: grid;
+  width: 2rem;
+  height: 2rem;
+  place-items: center;
+  border-radius: 50%;
+  background: #ece2f8;
+  color: var(--accent);
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
+.sr-nav-placeholder {
+  width: 5rem;
+  min-height: 2.75rem;
+}
+
+.sr-auth-card {
+  display: grid;
+  gap: 1.25rem;
+  width: min(100%, 30rem);
+  margin-inline: auto;
+  padding: clamp(1.5rem, 5vw, 2.5rem);
+  border: 1px solid var(--border);
+  border-radius: 1.5rem;
+  background: var(--surface);
+  box-shadow: 0 1rem 2.5rem #49327412;
+}
+
+.sr-auth-card h1 {
+  margin: 0;
+  color: var(--ink);
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: clamp(2.15rem, 6vw, 3rem);
+  font-weight: 500;
+  letter-spacing: -0.045em;
+}
+
+.sr-auth-card > p,
+.sr-auth-help {
+  margin: 0;
+  color: var(--muted);
+  line-height: 1.55;
+}
+
+.sr-auth-help {
+  font-size: 0.875rem;
+}
+
+.sr-auth-help a {
+  color: var(--accent);
+  font-weight: 700;
+  text-underline-offset: 0.2em;
+}
+
+.sr-auth-card > .sr-button {
+  justify-self: start;
+}
+
+.sr-auth-error {
+  color: #913450;
+}
