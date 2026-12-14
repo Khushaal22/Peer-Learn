@@ -2,7 +2,7 @@ begin;
 
 create extension if not exists pgtap with schema extensions;
 set local search_path = public, extensions;
-select plan(26);
+select plan(27);
 
 insert into auth.users (id)
 values ('20000000-0000-4000-8000-000000000001'),
@@ -184,6 +184,14 @@ select throws_ok(
 select throws_ok(
     $$update public.study_sessions set focus_ms = 1$$,
     '42501', null, 'Saved history cannot be edited by the account'
+);
+
+update public.study_tasks set title = 'Renamed after studying';
+
+select results_eq(
+    $$select distinct task_title from public.study_sessions$$,
+    $$values ('Review chapter 4'::text)$$,
+    'Renaming a task preserves the title of each saved session'
 );
 
 reset role;
