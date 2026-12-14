@@ -260,4 +260,41 @@ router.post("/:roomId/presence", async (_request, response) => {
     return response.status(204).end();
 });
 
+const revision = z.number().int().nonnegative();
+const command = z.discriminatedUnion("action", [
+    z.strictObject({ action: z.literal("start"), revision }),
+    z.strictObject({ action: z.literal("pause"), revision }),
+    z.strictObject({ action: z.literal("reset"), revision, minutes: z.number().int().min(1).max(180) }),
+    roomSchema.extend({ action: z.literal("rename"), revision }),
+    z.strictObject({
+        action: z.literal("schedule"), revision,
+        days: z.array(z.number().int().min(1).max(7)).max(7)
+            .refine(days => new Set(days).size === days.length),
+        time: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/),
+        zone: z.string().min(1).max(100),
+    }),
+]);
+
+async function roomPlan(request, response) {
+    const { supabase, roomId } = response.locals;
+    const params = { p_room: roomId };
+    if (request.method === "PATCH") {
+        const parsed = command.safeParse(request.body);
+        if (!parsed.success) return invalidInput(response, parsed.error);
+        for (const [key, value] of Object.entries(parsed.data)) params[`p_${key}`] = value;
+    }
+    const { data, error } = await supabase.rpc("room_plan", params);
+    if (error?.code === "P0002") return roomNotFound(response);
+    if (error?.code === "42501") return ownerRequired(response);
+    if (error?.code === "23514") return response.status(400).json({ error: "Invalid room settings." });
+    if (error?.code === "P0001") {
+        return response.status(409).json({ error: "The timer or room changed. Check the latest state and retry." });
+    }
+    if (error) return response.status(500).json({ error: "Could not sync room." });
+    return response.set("Cache-Control", "no-store").json(data);
+}
+
+router.get("/:roomId/plan", roomPlan);
+router.patch("/:roomId/plan", roomPlan);
+
 module.exports = router;

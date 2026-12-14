@@ -28,6 +28,10 @@ app.use((error, _request, response, _next) => {
   return response.status(500).json({ error: "Unexpected server error." });
 });
 
-app.listen(port, host, () => {
-  console.log(`StudyRoom API running at http://${host}:${port}`);
-});
+if (require.main === module) {
+  app.listen(port, host, () => {
+    console.log(`StudyRoom API running at http://${host}:${port}`);
+  });
+}
+
+module.exports = app;

@@ -3,9 +3,9 @@ const { z } = require("zod");
 const requireUser = require("../middleware/requireUser");
 
 const router = express.Router();
-const taskColumns = "id, title, is_done, resume_note, created_at";
+const taskColumns = "id, title, subject, is_done, resume_note, created_at";
 const sessionColumns =
-    "id, task_id, task_title, focus_ms, break_ms, outcome, resume_note, finished_at";
+    "id, task_id, task_title, subject, focus_ms, break_ms, outcome, resume_note, finished_at";
 
 function shortText(maxCharacters) {
     return z.string().trim().min(1).refine(
@@ -16,6 +16,7 @@ function shortText(maxCharacters) {
 
 const taskSchema = z.strictObject({
     title: shortText(160),
+    subject: shortText(60).nullable().optional(),
 });
 
 const durationSchema = z.number().int().min(0).max(2_147_483_647);
@@ -173,6 +174,25 @@ router.post("/sessions/finish", async (request, response) => {
         return response.status(500).json({ error: "Could not finish session." });
     }
 
+    return response.json(data);
+});
+
+const weekSchema = z.strictObject({
+    monday: z.iso.date(),
+    zone: z.string().min(1).max(100),
+});
+
+router.get("/sessions/subjects", async (request, response) => {
+    const result = weekSchema.safeParse(request.query);
+    if (!result.success) return invalidInput(response, result.error);
+    const { monday, zone } = result.data;
+    const { data, error } = await response.locals.supabase.rpc("subject_progress", {
+        p_monday: monday, p_zone: zone,
+    });
+    if (error?.code === "23514" || error?.code?.startsWith("22")) {
+        return response.status(400).json({ error: "Choose a Monday and a valid time zone." });
+    }
+    if (error) return response.status(500).json({ error: "Could not load weekly progress." });
     return response.json(data);
 });
 
