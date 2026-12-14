@@ -36,7 +36,7 @@ function RotatingQuote({ initialIndex, visible }) {
   const activeIndex = (initialIndex + offset) % quotes.length;
 
   return (
-    <blockquote className="ws-rotating-quote">
+    <blockquote id="widget-quote" className="ws-rotating-quote" hidden={!visible}>
       {quotes.map((quote, index) => (
         <span key={quote} aria-hidden={index !== activeIndex}>{quote}</span>
       ))}
@@ -289,16 +289,14 @@ export default function SoloRoom({ session, accountName, signingOut, signOutErro
             <RoomsPanel session={session} roomId={roomId} />, { detail: true })}
           {widget("stats", "Study statistics", <WorkspaceStats session={session} study={study} compact={page !== "stats"} />,
             { detail: page === "stats", hidden: !showingSolo && page !== "stats" || clean })}
-          {widget("quote", "Motivational quote", (
-            <RotatingQuote initialIndex={value.quote}
-              visible={showingSolo && !clean && value.widgets.quote.state === "open"} />
-          ), { hidden: !showingSolo || clean })}
           {page === "history" && widget("history", "Study history", <WorkspaceHistory study={study} />, { detail: true })}
           {page === "settings" && widget("settings", "Settings", settings(), { detail: true })}
           {page === "profile" && widget("profile", "Your profile",
             <dl className="ws-stat-grid"><div><dt>Name</dt><dd>{name}</dd></div>
               <div><dt>Email</dt><dd>{session.user.email}</dd></div></dl>, { detail: true })}
         </div>
+        <RotatingQuote initialIndex={value.quote}
+          visible={showingSolo && !clean && value.widgets.quote.state === "open"} />
         {drawer && !clean && (
           <aside key={drawer} className="ws-widget ws-drawer" aria-label={drawerTitles[drawer]}>
             <header className="ws-widget-heading">
