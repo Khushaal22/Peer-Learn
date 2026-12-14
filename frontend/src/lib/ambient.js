@@ -1,35 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 
-const profiles = {
-  rain: [1900, 0.8, 0.7],
-  thunder: [100, 0.22, 0.9],
-  forest: [1450, 0.12, 0.52],
-  ocean: [390, 0.14, 0.8],
-  cafe: [640, 0.37, 0.43],
-  noise: [14000, 0, 0.65],
-  fire: [800, 1.7, 0.56],
-};
-
-function makeNoise(context, id) {
-  const [frequency, speed, level] = profiles[id];
-  const length = context.sampleRate * 12;
-  const buffer = context.createBuffer(1, length, context.sampleRate);
-  const data = buffer.getChannelData(0);
-  for (let index = 0; index < length; index++) {
-    const time = index / context.sampleRate;
-    const envelope = speed ? 0.38 + 0.62 * ((1 + Math.sin(time * speed * 2 * Math.PI)) / 2) ** 3 : 1;
-    const crackle = id === "fire" && Math.random() > 0.998 ? 0.7 : 0;
-    data[index] = (Math.random() * 2 - 1) * envelope * level + crackle;
-  }
-  const source = context.createBufferSource();
-  const filter = context.createBiquadFilter();
-  source.buffer = buffer;
-  source.loop = true;
-  filter.type = "lowpass";
-  filter.frequency.value = frequency;
-  source.connect(filter);
-  return { source, output: filter };
-}
+import { createAmbientLayer } from "./ambientLayers.js";
 
 function makeLofi(context) {
   const beat = 0.33;
@@ -58,10 +29,12 @@ function makeLofi(context) {
 export function useAmbient(preferences) {
   const { muted, master: masterVolume, sounds } = preferences;
   const engine = useRef(null);
+  const wantsPlayback = useRef(false);
   const [playing, setPlaying] = useState(false);
   const [error, setError] = useState("");
 
   function stop() {
+    wantsPlayback.current = false;
     if (!engine.current) return;
     const { context } = engine.current;
     engine.current = null;
@@ -81,14 +54,14 @@ export function useAmbient(preferences) {
         if (track) {
           track.source.stop();
           track.source.disconnect();
-          track.output.disconnect();
+          if (track.output !== track.source) track.output.disconnect();
           track.gain.disconnect();
           tracks.delete(id);
         }
       } else if (track) {
         track.gain.gain.setTargetAtTime(volume, context.currentTime, 0.03);
       } else if (playing) {
-        const next = id === "lofi" ? makeLofi(context) : makeNoise(context, id);
+        const next = id === "lofi" ? makeLofi(context) : createAmbientLayer(context, id);
         next.gain = context.createGain();
         next.gain.gain.value = volume;
         next.output.connect(next.gain).connect(master);
@@ -98,23 +71,36 @@ export function useAmbient(preferences) {
     }
   }, [playing, muted, masterVolume, sounds]);
 
-  async function toggle() {
+  async function setPlayback(shouldPlay) {
+    wantsPlayback.current = shouldPlay;
     setError("");
     try {
       if (!engine.current) {
+        if (!shouldPlay) return;
         const context = new AudioContext();
         const master = context.createGain();
+        master.gain.value = 0;
         master.connect(context.destination);
         engine.current = { context, master, tracks: new Map() };
       }
       const { context } = engine.current;
-      if (playing) await context.suspend();
-      else await context.resume();
-      setPlaying(!playing);
+      if (shouldPlay) await context.resume();
+      else await context.suspend();
+
+      if (engine.current?.context === context && wantsPlayback.current === shouldPlay) {
+        setPlaying(shouldPlay);
+      }
     } catch {
-      setError("Audio playback is unavailable in this browser.");
+      if (wantsPlayback.current === shouldPlay) {
+        setError("Audio playback is unavailable in this browser.");
+      }
     }
   }
 
-  return { playing, error, toggle, stop: () => { stop(); setPlaying(false); } };
+  return {
+    playing, error,
+    play: () => setPlayback(true),
+    pause: () => setPlayback(false),
+    stop: () => { stop(); setPlaying(false); },
+  };
 }

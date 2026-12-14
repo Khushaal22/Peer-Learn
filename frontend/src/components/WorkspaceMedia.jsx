@@ -3,15 +3,15 @@ import { supabase } from "../lib/supabase.js";
 import { defaults, sounds } from "../lib/workspace.js";
 
 const catalog = {
-  mountains: "Mountains & lakes",
-  anime: "Anime scenery",
-  cozy: "Cozy study rooms",
-  rainy: "Rainy environments",
-  nature: "Nature",
-  city: "Night city",
-  library: "Libraries",
-  minimal: "Minimal backgrounds",
+  mountains: "Mountain Sunset",
+  anime: "Mount Fuji at Dusk",
+  city: "Anime Study Vibe",
+  cozy: "Forest Workspace",
+  rainy: "Lakeside Study",
+  library: "Kashi",
+  nature: "Twilight Drive",
 };
+const sceneId = (id) => Object.hasOwn(catalog, id) ? id : defaults.background;
 const formats = {
   "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp",
   "video/mp4": "mp4", "video/webm": "webm",
@@ -48,7 +48,7 @@ export function WorkspaceBackground({ value, onError }) {
       setLoaded(false);
       setFailed(false);
       if (!value.background.startsWith("custom:")) {
-        stage(builtIn(value.background));
+        stage(builtIn(sceneId(value.background)));
         return;
       }
 
@@ -82,7 +82,8 @@ export function WorkspaceBackground({ value, onError }) {
   const fallback = failed || !past ? builtIn("mountains") : past;
   return (
     <div className="ws-background" aria-hidden="true"
-      style={{ "--brightness": value.brightness, "--blur": `${value.blur}px`, "--overlay": value.overlay }}>
+      style={{ "--brightness": value.brightness, "--blur": `${value.blur}px`, "--overlay": value.overlay,
+        "--scene-scale": 1 + value.blur * 0.004 }}>
       <img className="ws-scene visible" src={fallback} alt="" />
       {scene && !failed && (
         scene.video
@@ -185,7 +186,9 @@ export function BackgroundSettings({ value, update, userId }) {
     <div className="ws-form">
       <div className="ws-gallery">
         {Object.entries(catalog).map(([id, label]) => (
-          <button key={id} type="button" aria-pressed={value.background === id} onClick={() => choose(id)}>
+          <button key={id} type="button"
+            aria-pressed={!value.background.startsWith("custom:") && sceneId(value.background) === id}
+            onClick={() => choose(id)}>
             <img loading="lazy" src={builtIn(id, true)} alt="" />
             {label}
           </button>
@@ -229,8 +232,21 @@ export function AudioSettings({ value, update, audio }) {
   }
 
   function toggleMix() {
-    if (!audio.playing && !anyEnabled) changeSound("lofi", { enabled: true });
-    void audio.toggle();
+    if (audio.playing) {
+      void audio.pause();
+    } else {
+      if (!anyEnabled) changeSound("lofi", { enabled: true });
+      void audio.play();
+    }
+  }
+
+  function toggleSound(id, enabled) {
+    changeSound(id, { enabled });
+    // Resume Web Audio from the checkbox gesture so autoplay restrictions do not block it.
+    if (enabled) void audio.play();
+    else if (!Object.entries(value.sounds).some(([key, sound]) => key !== id && sound.enabled)) {
+      void audio.pause();
+    }
   }
   return (
     <div className="ws-form">
@@ -249,7 +265,7 @@ export function AudioSettings({ value, update, audio }) {
         <div key={id} className="ws-sound">
           <label className="ws-check">
             <input type="checkbox" checked={value.sounds[id].enabled}
-              onChange={(event) => changeSound(id, { enabled: event.target.checked })} />
+              onChange={(event) => toggleSound(id, event.target.checked)} />
             {label}
           </label>
           <Range label={`${label} volume`} value={value.sounds[id].volume}

@@ -1,13 +1,17 @@
 import { useEffect, useRef, useState } from "react";
+import * as Tooltip from "@radix-ui/react-tooltip";
+import {
+  ChartColumn, CircleUserRound, History, House, Image, ListChecks, LogOut,
+  Maximize, Minimize, Music, PanelLeft, Quote, Settings2, Timer, Users, X,
+} from "lucide-react";
 import FocusTimer from "./FocusTimer.jsx";
+import RoomsPanel from "./RoomsPanel.jsx";
 import PreferencesForm from "./PreferencesForm.jsx";
 import { AudioSettings, BackgroundSettings, Range, WorkspaceBackground } from "./WorkspaceMedia.jsx";
 import { FloatingWidget, WorkspaceHistory, WorkspaceStats } from "./WorkspaceWidgets.jsx";
 import { defaultPreferences, requestPreferences } from "../lib/preferences.js";
 import { useWorkspace } from "../lib/workspace.js";
 import { useAmbient } from "../lib/ambient.js";
-import "../app.css";
-import "../solo.css";
 
 const quotes = [
   "Give this moment one thing to hold.",
@@ -17,19 +21,56 @@ const quotes = [
   "Progress can be quiet.",
 ];
 
+function RotatingQuote({ initialIndex, visible }) {
+  const [offset, setOffset] = useState(0);
+
+  useEffect(() => {
+    if (!visible) return;
+
+    const timer = window.setInterval(() => {
+      setOffset((current) => (current + 1) % quotes.length);
+    }, 5000);
+    return () => window.clearInterval(timer);
+  }, [visible]);
+
+  const activeIndex = (initialIndex + offset) % quotes.length;
+
+  return (
+    <blockquote className="ws-rotating-quote">
+      {quotes.map((quote, index) => (
+        <span key={quote} aria-hidden={index !== activeIndex}>{quote}</span>
+      ))}
+    </blockquote>
+  );
+}
+
 const pages = [
-  ["solo", "◉", "Solo Study"], ["goals", "✓", "Study Goals"],
-  ["history", "◷", "Study History"], ["stats", "▥", "Study Statistics"],
-  ["settings", "⚙", "Settings"], ["profile", "◎", "User Profile"],
+  ["solo", Timer, "Solo Study"], ["goals", ListChecks, "Study Goals"],
+  ["rooms", Users, "Group Rooms"],
+  ["history", History, "Study History"], ["stats", ChartColumn, "Study Statistics"],
+  ["settings", Settings2, "Settings"], ["profile", CircleUserRound, "User Profile"],
 ];
 
 const toolbar = [
-  ["background", "▧", "Backgrounds"],
-  ["audio", "♫", "Ambient sounds"],
-  ["quote", "❞", "Motivational quote"],
-  ["stats", "▥", "Study statistics"],
-  ["settings", "⚙", "Workspace settings"],
+  ["background", Image, "Backgrounds"],
+  ["audio", Music, "Ambient sounds"],
+  ["quote", Quote, "Motivational quote"],
+  ["stats", ChartColumn, "Study statistics"],
+  ["settings", Settings2, "Workspace settings"],
 ];
+
+function ToolbarButton({ label, children, ...props }) {
+  return (
+    <Tooltip.Root>
+      <Tooltip.Trigger asChild>
+        <button type="button" aria-label={label} {...props}>{children}</button>
+      </Tooltip.Trigger>
+      <Tooltip.Content className="ws-tooltip" side="bottom" sideOffset={8} collisionPadding={8}>
+        {label}
+      </Tooltip.Content>
+    </Tooltip.Root>
+  );
+}
 
 const drawerTitles = {
   background: "Backgrounds", audio: "Ambient sounds", settings: "Workspace settings",
@@ -41,14 +82,14 @@ function Sidebar({ page, navigate, accountName, signingOut, onSignOut }) {
       <a className="ws-brand" href="#home" aria-label="StudyRoom dashboard" title="StudyRoom">
         <span className="sr-brand-mark" aria-hidden="true"><span /><span /></span>
       </a>
-      <a href="#home" title="Dashboard"><i aria-hidden="true">⌂</i>Dashboard</a>
-      {pages.map(([id, icon, label]) => (
+      <a href="#home" title="Dashboard"><House aria-hidden="true" />Dashboard</a>
+      {pages.map(([id, Icon, label]) => (
         <button key={id} type="button" aria-current={page === id ? "page" : undefined}
-          onClick={() => navigate(id)} title={label}><i aria-hidden="true">{icon}</i>{label}</button>
+          onClick={() => navigate(id)} title={label}><Icon aria-hidden="true" />{label}</button>
       ))}
       <span className="ws-sidebar-spacer" />
       <button type="button" disabled={signingOut} onClick={onSignOut} title={`Sign out ${accountName}`}>
-        <i aria-hidden="true">↪</i>{signingOut ? "Signing out…" : "Sign Out"}
+        <LogOut aria-hidden="true" />{signingOut ? "Signing out…" : "Sign Out"}
       </button>
     </nav>
   );
@@ -79,8 +120,9 @@ function WorkspaceSettings({ preferences, savePreferences, preferenceError, load
   );
 }
 
-export default function SoloRoom({ session, accountName, signingOut, signOutError, onSignOut }) {
-  const [page, setPage] = useState("solo");
+export default function SoloRoom({ session, accountName, signingOut, signOutError, onSignOut, view }) {
+  const [section, roomId] = (view ?? "").split("/");
+  const page = pages.some(([id]) => id === section) ? section : "solo";
   const [drawer, setDrawer] = useState("");
   const [sidebar, setSidebar] = useState(false);
   const [clean, setClean] = useState(false);
@@ -132,7 +174,7 @@ export default function SoloRoom({ session, accountName, signingOut, signOutErro
   }
 
   function navigate(id) {
-    setPage(id);
+    window.location.hash = id === "solo" ? "solo-room" : "solo-room?view=" + id;
     setDrawer("");
     setSidebar(false);
   }
@@ -195,29 +237,32 @@ export default function SoloRoom({ session, accountName, signingOut, signOutErro
         <header className="ws-top">
           <div className="ws-controls" aria-label="Study widgets">
             {!clean && <button className="ws-menu" type="button" aria-controls="solo-navigation"
-              aria-expanded={sidebar} onClick={() => setSidebar(!sidebar)}>Menu</button>}
+              aria-expanded={sidebar} onClick={() => setSidebar(!sidebar)}><PanelLeft aria-hidden="true" /> Menu</button>}
             <button type="button" title="Personal timer" aria-controls="widget-timer"
               aria-pressed={showingSolo && value.widgets.timer.state === "open"}
-              onClick={() => toggleWidget("timer")}>◷ Timer <b>{clock}</b></button>
+              onClick={() => toggleWidget("timer")}><Timer aria-hidden="true" /> Timer <b>{clock}</b></button>
             <button type="button" title="Session goals" aria-controls="widget-goals"
               aria-pressed={showingSolo && value.widgets.goals.state === "open"}
               onClick={() => toggleWidget("goals")}>
-              ✓ Goals <b>{study.tasks.length - complete} open · {complete} done</b>
+              <ListChecks aria-hidden="true" /> Goals <b>{study.tasks.length - complete} open · {complete} done</b>
             </button>
           </div>
           {clean ? (
             <button type="button" onClick={() => setClean(false)}>Show controls</button>
           ) : (
             <div className="ws-controls ws-toolbar" aria-label="Workspace customization">
-              {toolbar.map(([id, icon, label]) => (
-                <button key={id} type="button" title={label} aria-label={label}
-                  aria-controls={value.widgets[id] ? `widget-${id}` : undefined}
-                  aria-pressed={value.widgets[id] ? showingSolo && value.widgets[id].state === "open" : drawer === id}
-                  onClick={() => toggleToolbar(id)}>{icon}</button>
-              ))}
-              <button type="button" title={fullscreen ? "Exit fullscreen" : "Fullscreen"}
-                aria-label={fullscreen ? "Exit fullscreen" : "Fullscreen"}
-                aria-pressed={fullscreen} onClick={toggleFullscreen}>⛶</button>
+              <Tooltip.Provider delayDuration={350}>
+                {toolbar.map(([id, Icon, label]) => (
+                  <ToolbarButton key={id} label={label}
+                    aria-controls={value.widgets[id] ? `widget-${id}` : undefined}
+                    aria-pressed={value.widgets[id] ? showingSolo && value.widgets[id].state === "open" : drawer === id}
+                    onClick={() => toggleToolbar(id)}><Icon aria-hidden="true" /></ToolbarButton>
+                ))}
+                <ToolbarButton label={fullscreen ? "Exit fullscreen" : "Fullscreen"}
+                  aria-pressed={fullscreen} onClick={toggleFullscreen}>
+                  {fullscreen ? <Minimize aria-hidden="true" /> : <Maximize aria-hidden="true" />}
+                </ToolbarButton>
+              </Tooltip.Provider>
             </div>
           )}
         </header>
@@ -227,7 +272,7 @@ export default function SoloRoom({ session, accountName, signingOut, signOutErro
               ? "Workspace sync is unavailable. Changes are saved in this browser until you retry."
               : notice)}
             {workspace.error && <button type="button" onClick={workspace.retry}>Retry sync</button>}
-            {notice && <button type="button" aria-label="Dismiss message" onClick={() => setNotice("")}>×</button>}
+            {notice && <button type="button" aria-label="Dismiss message" onClick={() => setNotice("")}><X aria-hidden="true" /></button>}
           </div>
         )}
         <div className="ws-stage">
@@ -240,13 +285,14 @@ export default function SoloRoom({ session, accountName, signingOut, signOutErro
                 detail: page === "goals", hidden: !showingSolo && page !== "goals",
               })} />
           )}
-          {widget("stats", "Study statistics", <WorkspaceStats study={study} compact={page !== "stats"} />,
+          {page === "rooms" && widget("rooms", "Group study",
+            <RoomsPanel session={session} roomId={roomId} />, { detail: true })}
+          {widget("stats", "Study statistics", <WorkspaceStats session={session} study={study} compact={page !== "stats"} />,
             { detail: page === "stats", hidden: !showingSolo && page !== "stats" || clean })}
-          {widget("quote", "Motivational quote", <>
-            <blockquote>{quotes[value.quote]}</blockquote>
-            <button type="button"
-              onClick={() => update((current) => ({ quote: (current.quote + 1) % quotes.length }))}>Next quote</button>
-          </>, { hidden: !showingSolo || clean })}
+          {widget("quote", "Motivational quote", (
+            <RotatingQuote initialIndex={value.quote}
+              visible={showingSolo && !clean && value.widgets.quote.state === "open"} />
+          ), { hidden: !showingSolo || clean })}
           {page === "history" && widget("history", "Study history", <WorkspaceHistory study={study} />, { detail: true })}
           {page === "settings" && widget("settings", "Settings", settings(), { detail: true })}
           {page === "profile" && widget("profile", "Your profile",
@@ -254,10 +300,10 @@ export default function SoloRoom({ session, accountName, signingOut, signOutErro
               <div><dt>Email</dt><dd>{session.user.email}</dd></div></dl>, { detail: true })}
         </div>
         {drawer && !clean && (
-          <aside className="ws-widget ws-drawer" aria-label={drawerTitles[drawer]}>
+          <aside key={drawer} className="ws-widget ws-drawer" aria-label={drawerTitles[drawer]}>
             <header className="ws-widget-heading">
               <h2>{drawerTitles[drawer]}</h2>
-              <button type="button" aria-label="Close customization" onClick={() => setDrawer("")}>×</button>
+              <button type="button" aria-label="Close customization" onClick={() => setDrawer("")}><X aria-hidden="true" /></button>
             </header>
             <div className="ws-widget-content">
               {drawer === "background" && <BackgroundSettings value={value} update={update} userId={session.user.id} />}

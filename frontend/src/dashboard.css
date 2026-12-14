@@ -181,6 +181,11 @@ a {
   }
 }
 
+.sr-button:active:not(:disabled) {
+  transform: scale(0.97);
+  transition-duration: 90ms;
+}
+
 .sr-app :focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 4px;
@@ -346,6 +351,47 @@ a {
   font-size: clamp(2.8rem, 6vw, 5rem);
 }
 
+.sr-guest-room .sr-hero-content {
+  padding-block: clamp(1.5rem, 5vw, 3.5rem);
+}
+
+.sr-guest-desk.desk {
+  margin-block: 1.5rem;
+  min-height: 0;
+  padding: 0;
+  background: transparent;
+}
+
+.sr-guest-desk .timer-card {
+  min-height: 0;
+  padding: clamp(0.75rem, 3vw, 1.5rem);
+}
+
+.sr-guest-desk .timer-card h2 {
+  margin: 0 0 0.75rem;
+  font-size: 1.1rem;
+}
+
+.sr-guest-desk .countdown {
+  font-size: clamp(3rem, 8vw, 5rem);
+}
+
+.sr-guest-desk p {
+  margin: 0.6rem auto;
+  color: inherit;
+  font-size: 0.9rem;
+}
+
+.sr-guest-desk .sr-guest-tasks summary {
+  width: fit-content;
+  color: var(--ink);
+  font-weight: 650;
+}
+
+.sr-guest-desk .sr-guest-tasks[open] summary {
+  margin-bottom: 0.75rem;
+}
+
 .sr-dialog {
   width: min(calc(100% - 2rem), 27rem);
   max-height: calc(100vh - 2rem);
@@ -490,7 +536,8 @@ a {
     transition: none;
   }
 
-  .sr-app .sr-button:hover {
+  .sr-app .sr-button:hover,
+  .sr-app .sr-button:active {
     transform: none;
   }
 }

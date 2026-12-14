@@ -34,6 +34,7 @@ function playChime(audio) {
 
 export default function FocusTimer({
   preferences, storageKey, session, renderTimer, renderGoals, onClock, onStudy, onSettings,
+  startImmediately = false, collapseStudy = false,
 }) {
   const [timer, setTimer] = useState(() => readStorage(storageKey, initialTimer));
   const [now, setNow] = useState(Date.now);
@@ -41,6 +42,17 @@ export default function FocusTimer({
   const currentTimer = useRef(timer);
   const audioRef = useRef(null);
   const chimedDeadline = useRef(null);
+
+  useEffect(() => {
+    if (!startImmediately || currentTimer.current !== initialTimer) return;
+
+    const startedAt = Date.now();
+    const next = { ...initialTimer, endsAt: startedAt + preferences.focus_minutes * 60_000 };
+    currentTimer.current = next;
+    writeStorage(storageKey, next);
+    setTimer(next);
+    setNow(startedAt);
+  }, [startImmediately, preferences.focus_minutes, storageKey]);
 
   const { phase, endsAt, study } = timer;
   const pending = study?.pending;
@@ -280,9 +292,7 @@ export default function FocusTimer({
       </section>
   );
 
-  return (
-    <div className="study-main">
-      {renderTimer ? renderTimer(timerCard) : timerCard}
+  const studyPanel = (
       <StudyPanel
         session={session}
         goal={study}
@@ -297,6 +307,17 @@ export default function FocusTimer({
         renderGoals={renderGoals}
         onStudy={onStudy}
       />
+  );
+
+  return (
+    <div className="study-main">
+      {renderTimer ? renderTimer(timerCard) : timerCard}
+      {collapseStudy ? (
+        <details className="sr-guest-tasks">
+          <summary>Study tasks</summary>
+          {studyPanel}
+        </details>
+      ) : studyPanel}
     </div>
   );
 }

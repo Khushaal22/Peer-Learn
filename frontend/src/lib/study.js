@@ -59,11 +59,16 @@ function saveGuestStudy(study) {
     }
 }
 
-export async function createTask(session, title) {
+export function loadSubjects(session, monday, signal) {
+    const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+    return requestStudy(session, "/sessions/subjects?" + new URLSearchParams({ monday, zone }), { signal });
+}
+
+export async function createTask(session, title, subject) {
     if (session) {
         return requestStudy(session, "/tasks", {
             method: "POST",
-            body: { title },
+            body: { title, subject },
         });
     }
 
@@ -83,11 +88,11 @@ export async function createTask(session, title) {
     });
 }
 
-export async function renameTask(session, taskId, title) {
+export async function renameTask(session, taskId, title, subject) {
     if (session) {
         return requestStudy(session, `/tasks/${taskId}`, {
             method: "PATCH",
-            body: { title },
+            body: { title, subject },
         });
     }
 

@@ -1,9 +1,15 @@
-import { useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import AuthPage from "./components/AuthPage.jsx";
-import SoloRoom from "./components/SoloRoom.jsx";
+import FocusTimer from "./components/FocusTimer.jsx";
+import { defaultPreferences } from "./lib/preferences.js";
+import { readStorage } from "./lib/storage.js";
+import "./app.css";
+import "./solo.css";
 import { supabase } from "./lib/supabase.js";
 import "./dashboard.css";
 import "./auth.css";
+
+const SoloRoom = lazy(() => import("./components/SoloRoom.jsx"));
 
 const homeRoute = "#home";
 const guestRoute = "#guest-room";
@@ -16,7 +22,7 @@ function authRoute(mode, returnToSolo = false) {
 function readRoute() {
   const [page, query] = window.location.hash.slice(1).split("?", 2);
   const returnToSolo = new URLSearchParams(query).get("next") === "solo-room";
-  return { page, returnToSolo };
+  return { page, returnToSolo, workspace: new URLSearchParams(query).get("view") };
 }
 
 function replaceRoute(hash) {
@@ -133,6 +139,10 @@ function Dashboard({ onSoloRoom }) {
 
 function GuestStudySpace() {
   const title = useRef(null);
+  const [preferences] = useState(() => ({
+    ...defaultPreferences,
+    ...readStorage("studyroom:guest:preferences", {}),
+  }));
 
   useEffect(() => {
     title.current?.focus();
@@ -140,10 +150,18 @@ function GuestStudySpace() {
 
   return (
     <main className="sr-shell sr-dashboard">
-      <section className="sr-hero sr-room" aria-labelledby="room-title">
+      <section className="sr-hero sr-room sr-guest-room" aria-labelledby="room-title">
         <div className="sr-hero-content">
           <h1 id="room-title" ref={title} tabIndex={-1}>Guest study room</h1>
-          <p>Your guest space is ready. Take a moment to settle in and start studying.</p>
+          <div className="desk sr-guest-desk" data-theme={preferences.theme}>
+            <FocusTimer
+              preferences={preferences}
+              storageKey="studyroom:guest:timer"
+              session={null}
+              startImmediately
+              collapseStudy
+            />
+          </div>
           <a className="sr-button sr-button-secondary" href={homeRoute}>
             <span aria-hidden="true">←</span> Back to Home
           </a>
@@ -232,14 +250,17 @@ export default function App() {
     content = <GuestStudySpace />;
   } else if (inSolo && session) {
     return (
-      <SoloRoom
-        key={session.user.id}
-        session={session}
-        accountName={getAccountName(session.user)}
-        signingOut={signingOut}
-        signOutError={signOutError}
-        onSignOut={signOut}
-      />
+      <Suspense fallback={<main className="sr-shell" role="status">Loading Solo Room…</main>}>
+        <SoloRoom
+          key={session.user.id}
+          view={route.workspace}
+          session={session}
+          accountName={getAccountName(session.user)}
+          signingOut={signingOut}
+          signOutError={signOutError}
+          onSignOut={signOut}
+        />
+      </Suspense>
     );
   } else if (inAuth && ready && !session) {
     const signingUp = route.page === "sign-up";

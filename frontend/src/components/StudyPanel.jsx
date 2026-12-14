@@ -93,7 +93,9 @@ export default function StudyPanel({
     function submitTask(event) {
         event.preventDefault();
         const form = event.currentTarget;
-        const title = String(new FormData(form).get("title")).trim();
+        const fields = new FormData(form);
+        const title = fields.get("title").trim();
+        const subject = fields.get("subject")?.trim() || null;
 
         if (!title) {
             setMessage("");
@@ -104,16 +106,16 @@ export default function StudyPanel({
         const editing = renameId;
         save(async () => {
             if (editing) {
-                const task = await renameTask(session, editing, title);
+                const task = await renameTask(session, editing, title, subject);
                 onGoalRenamed?.(task ?? { id: editing, title });
                 setRenameId("");
             } else {
-                await createTask(session, title);
+                await createTask(session, title, subject);
                 form.reset();
             }
 
             refresh();
-        }, editing ? "Task renamed." : "Task added.");
+        }, editing ? "Task updated." : "Task added.");
     }
 
     function selectGoal(event) {
@@ -203,9 +205,18 @@ export default function StudyPanel({
                             disabled={busy || Boolean(pending)}
                         />
                     </label>
+                    {session && <label>
+                        Subject (optional)
+                        <input name="subject" maxLength={60} list="study-subjects"
+                            defaultValue={editingTask?.subject ?? ""} disabled={busy || Boolean(pending)} />
+                        <datalist id="study-subjects">
+                            {[...new Set(study.tasks.map(task => task.subject).filter(Boolean))].map(subject =>
+                                <option key={subject} value={subject} />)}
+                        </datalist>
+                    </label>}
                     <div className="study-actions">
                         <button type="submit" disabled={busy || Boolean(pending)}>
-                            {editingTask ? "Save title" : "Add task"}
+                            {editingTask ? "Save changes" : "Add task"}
                         </button>
                         {editingTask && (
                             <button type="button" onClick={() => setRenameId("")} disabled={busy}>
@@ -229,6 +240,7 @@ export default function StudyPanel({
                             <div className="study-task-row">
                                 <div>
                                     <strong>{task.title}</strong>
+                                    {task.subject && <span> · {task.subject}</span>}
                                     <span className="study-muted">
                                         {" · "}{task.is_done ? "Done" : active ? "Current goal" : "Open"}
                                     </span>
@@ -324,6 +336,7 @@ export default function StudyPanel({
     );
 
     if (renderGoals) return renderGoals(goals);
+    if (!session) return goals;
 
     return (
         <div className="study-panels">

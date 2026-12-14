@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { listRoomRows, requestRoom } from "../lib/rooms.js";
 import "../rooms.css";
+import RoomPlan from "./RoomPlan.jsx";
 
 const heartbeatInterval = 20_000;
 
@@ -129,12 +130,13 @@ function RoomView({ room, session, onClose, onExit }) {
   return (
     <div className="room-view">
       <div className="rooms-row">
-        <h3>{room.name}</h3>
         <button type="button" disabled={saving} onClick={onClose}>
-          Close
+          Back to rooms
         </button>
       </div>
 
+      <RoomPlan room={room} session={session} onExit={onExit} />
+      <h3>Members</h3>
       {loading && <p role="status">Loading members…</p>}
       {syncError && <p role="alert">{syncError}</p>}
       {actionError && <p role="alert">{actionError}</p>}
@@ -200,9 +202,13 @@ function RoomView({ room, session, onClose, onExit }) {
   );
 }
 
-export default function RoomsPanel({ session }) {
+function openRoom(id) {
+  window.location.hash = "solo-room?view=rooms" + (id ? "/" + id : "");
+}
+
+export default function RoomsPanel({ session, roomId }) {
   const [rooms, setRooms] = useState([]);
-  const [selectedRoom, setSelectedRoom] = useState(null);
+  const selectedRoom = rooms.find(room => room.id === roomId);
   const [loading, setLoading] = useState(true);
   const [creating, setCreating] = useState(false);
   const [loadError, setLoadError] = useState("");
@@ -250,7 +256,7 @@ export default function RoomsPanel({ session }) {
         room,
         ...current.filter((entry) => entry.id !== room.id),
       ]);
-      setSelectedRoom(room);
+      openRoom(room.id);
       setAttempt((value) => value + 1);
       form.reset();
     } catch (error) {
@@ -267,14 +273,20 @@ export default function RoomsPanel({ session }) {
   }
 
   const exitRoom = useCallback((roomId, message) => {
-    setSelectedRoom((current) => current?.id === roomId ? null : current);
+    openRoom();
     setRooms((current) => current.filter((room) => room.id !== roomId));
     setNotice(message);
     setAttempt((value) => value + 1);
   }, []);
 
+  if (selectedRoom) {
+    return <RoomView key={roomId} room={selectedRoom} session={session} onExit={exitRoom}
+      onClose={() => { openRoom(); reloadRooms(); }} />;
+  }
+
   return (
     <section className="panel rooms-panel" aria-labelledby="private-rooms-heading">
+      {roomId && !loading && !loadError && <p role="status">This room is unavailable.</p>}
       <div className="rooms-row">
         <h2 id="private-rooms-heading">Private rooms</h2>
         <button type="button" disabled={loading} onClick={reloadRooms}>
@@ -290,7 +302,7 @@ export default function RoomsPanel({ session }) {
       <form className="sign-in" onSubmit={createRoom}>
         <label>
           Room name
-          <input name="name" required autoComplete="off" />
+          <input name="name" required maxLength={80} autoComplete="off" />
         </label>
         <button className="primary" type="submit" disabled={creating}>
           {creating ? "Creating…" : "Create room"}
@@ -310,29 +322,19 @@ export default function RoomsPanel({ session }) {
               <span>{room.name}</span>
               <button
                 type="button"
-                disabled={selectedRoom?.id === room.id}
                 aria-label={`Open ${room.name}`}
                 onClick={() => {
                   setNotice("");
-                  setSelectedRoom(room);
+                  openRoom(room.id);
                 }}
               >
-                {selectedRoom?.id === room.id ? "Open now" : "Open"}
+                Open
               </button>
             </li>
           ))}
         </ul>
       )}
 
-      {selectedRoom && (
-        <RoomView
-          key={selectedRoom.id}
-          room={selectedRoom}
-          session={session}
-          onClose={() => setSelectedRoom(null)}
-          onExit={exitRoom}
-        />
-      )}
     </section>
   );
 }

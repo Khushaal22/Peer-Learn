@@ -1,4 +1,7 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { loadSubjects } from "../lib/study.js";
+import { addDays, startOfWeek } from "date-fns";
+import { Grip, Minus, Plus, X } from "lucide-react";
 
 const clamp = (value) => Math.max(0, Math.min(1, value));
 
@@ -7,6 +10,7 @@ export function FloatingWidget({ id, label, position, onMove, onState, children,
   const drag = useRef(null);
   const [preview, setPreview] = useState(null);
   const shown = preview ?? position;
+  const isHidden = hidden || (!detail && position.state === "closed");
 
   function start(event) {
     if (event.button !== 0 || !window.matchMedia("(min-width: 64rem)").matches) return;
@@ -47,8 +51,8 @@ export function FloatingWidget({ id, label, position, onMove, onState, children,
   }
 
   return (
-    <section id={`widget-${id}`} className={`ws-widget ${detail ? "ws-detail" : ""}`}
-      ref={panel} hidden={hidden || (!detail && position.state === "closed")}
+    <section id={`widget-${id}`} className={`ws-widget ws-floating ${detail ? "ws-detail" : ""}`}
+      ref={panel} hidden={isHidden} inert={isHidden} aria-hidden={isHidden || undefined}
       aria-label={label}
       style={{ "--x": `${shown.x * 100}%`, "--y": `${shown.y * 100}%` }}>
       <header className="ws-widget-heading">
@@ -58,14 +62,14 @@ export function FloatingWidget({ id, label, position, onMove, onState, children,
             aria-label={`Move ${label} widget with arrow keys`}
             onPointerDown={start} onPointerMove={move} onPointerUp={() => end(true)}
             onPointerCancel={() => end(false)} onLostPointerCapture={() => end(false)}
-            onKeyDown={moveWithKeys}>⠿</button>
+            onKeyDown={moveWithKeys}><Grip aria-hidden="true" /></button>
           <button type="button" title={position.state === "minimized" ? "Restore" : "Minimize"}
             aria-label={position.state === "minimized" ? `Restore ${label}` : `Minimize ${label}`}
             onClick={() => onState(position.state === "minimized" ? "open" : "minimized")}>
-            {position.state === "minimized" ? "+" : "−"}
+            {position.state === "minimized" ? <Plus aria-hidden="true" /> : <Minus aria-hidden="true" />}
           </button>
           <button type="button" title="Close" aria-label={`Close ${label}`}
-            onClick={() => onState("closed")}>×</button>
+            onClick={() => onState("closed")}><X aria-hidden="true" /></button>
         </div>}
       </header>
       <div className="ws-widget-content" hidden={!detail && position.state === "minimized"}>{children}</div>
@@ -96,13 +100,13 @@ export function WorkspaceHistory({ study }) {
     ...row, title: row.task_title ?? titles.get(row.task_id) ?? "Study task",
   }));
   const filtered = records.filter((row) =>
-    row.title.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase())
+    [row.title, row.subject ?? ""].some(value => value.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase()))
     && (!date || localDay(row.finished_at) === date)
     && (!outcome || row.outcome === outcome));
   return (
     <div className="ws-form">
       <div className="ws-history-filters">
-        <label>Search by task<input type="search" value={query}
+        <label>Task or subject<input type="search" value={query}
           onChange={(event) => { setQuery(event.target.value); setLimit(20); }} /></label>
         <label>Date<input type="date" value={date}
           onChange={(event) => { setDate(event.target.value); setLimit(20); }} /></label>
@@ -121,6 +125,7 @@ export function WorkspaceHistory({ study }) {
         {filtered.slice(0, limit).map((row) => (
           <li key={row.id}>
             <strong>{row.title}</strong>
+            {row.subject && <span> · {row.subject}</span>}
             <time dateTime={row.finished_at}>{new Date(row.finished_at).toLocaleString()}</time>
             <p>{row.outcome === "done" ? "Done" : "Carried forward"} · Focus {duration(row.focus_ms)} · Break {duration(row.break_ms)}</p>
             {row.resume_note && <p>Resume note: {row.resume_note}</p>}
@@ -133,11 +138,9 @@ export function WorkspaceHistory({ study }) {
 }
 
 function summarize(study, today = new Date()) {
-  const weekStart = new Date(today);
-  weekStart.setDate(today.getDate() - ((today.getDay() + 6) % 7));
+  const weekStart = startOfWeek(today, { weekStartsOn: 1 });
   const days = Array.from({ length: 7 }, (_, index) => {
-    const date = new Date(weekStart);
-    date.setDate(weekStart.getDate() + index);
+    const date = addDays(weekStart, index);
     return { key: localDay(date), label: date.toLocaleDateString(undefined, { weekday: "short" }), focus: 0, breaks: 0 };
   });
   const byDay = new Map(days.map((day) => [day.key, day]));
@@ -168,7 +171,47 @@ function summarize(study, today = new Date()) {
   };
 }
 
-export function WorkspaceStats({ study, compact = false }) {
+function SubjectProgress({ session, sessions }) {
+  const [offset, setOffset] = useState(0);
+  const [attempt, setAttempt] = useState(0);
+  const [rows, setRows] = useState(null);
+  const [error, setError] = useState("");
+  const start = addDays(startOfWeek(new Date(), { weekStartsOn: 1 }), offset * 7);
+  const monday = localDay(start);
+  useEffect(() => {
+    const controller = new AbortController();
+    const { signal } = controller;
+    setError("");
+    setRows(null);
+    loadSubjects(session, monday, signal)
+      .then(data => { if (!signal.aborted) setRows(data); })
+      .catch(err => { if (!signal.aborted) setError(err.message); });
+    return () => controller.abort();
+  }, [session, monday, attempt, sessions]);
+
+  return (
+    <section aria-label="Weekly subject progress">
+      <h3>Progress by subject</h3>
+      <div className="ws-controls">
+        <button type="button" onClick={() => setOffset(offset - 1)}>Previous week</button>
+        <span>{start.toLocaleDateString()} – {addDays(start, 6).toLocaleDateString()}</span>
+        <button type="button" disabled={!offset} onClick={() => setOffset(offset + 1)}>Next week</button>
+      </div>
+      {error ? <p role="alert">{error} <button onClick={() => setAttempt(attempt + 1)}>Retry</button></p>
+        : !rows ? <p role="status">Loading progress…</p>
+        : !rows.length ? <p>No saved sessions this week.</p>
+        : <dl className="ws-stat-grid">
+          {rows.map(row => <div key={JSON.stringify(row.subject)}>
+            <dt>{row.subject ?? "Uncategorized"}</dt>
+            <dd>{duration(row.focus_ms)} focus · {duration(row.break_ms)} breaks</dd>
+            <dd>{row.sessions} sessions · {row.completed} tasks done</dd>
+          </div>)}
+        </dl>}
+    </section>
+  );
+}
+
+export function WorkspaceStats({ study, session, compact = false }) {
   if (study.loadError) return <p role="alert">{study.loadError} <button onClick={study.refresh}>Retry</button></p>;
   if (study.loading) return <p role="status">Loading statistics…</p>;
   const stats = summarize(study);
@@ -205,6 +248,7 @@ export function WorkspaceStats({ study, compact = false }) {
           </ol>
         </figure>
       )}
+      {!compact && <SubjectProgress session={session} sessions={study.sessions} />}
     </>
   );
 }
