@@ -5,6 +5,7 @@
   "license": "ISC",
   "author": "Khushaal Singh Tanwar",
   "devDependencies": {
+    "playwright-core": "1.66.0",
     "supabase": "3.5.0"
   },
   "private": true
