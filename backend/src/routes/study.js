@@ -5,7 +5,7 @@ const requireUser = require("../middleware/requireUser");
 const router = express.Router();
 const taskColumns = "id, title, is_done, resume_note, created_at";
 const sessionColumns =
-    "id, task_id, focus_ms, break_ms, outcome, resume_note, finished_at";
+    "id, task_id, task_title, focus_ms, break_ms, outcome, resume_note, finished_at";
 
 function shortText(maxCharacters) {
     return z.string().trim().min(1).refine(
