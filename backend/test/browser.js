@@ -55,6 +55,26 @@ module.exports = async function browserCheck(api, users) {
         await click(owner, "Add task");
         await owner.getByLabel("Current focus goal").selectOption({ label: "Practice" });
         await click(owner, "Solo Study");
+        const quote = owner.locator("#widget-quote");
+        await quote.waitFor();
+        for (const width of [1280, 998, 390]) {
+            await owner.setViewportSize({ width, height: 850 });
+            const bounds = await quote.boundingBox();
+            const timer = await owner.locator("#widget-timer").boundingBox();
+            assert.ok(bounds.y >= timer.y + timer.height && bounds.y + bounds.height <= 850);
+            assert.ok(await quote.evaluate(el => !el.closest(".ws-widget") &&
+                getComputedStyle(el).backgroundColor === "rgba(0, 0, 0, 0)"));
+        }
+        await owner.setViewportSize({ width: 1280, height: 850 });
+        await click(owner, "Motivational quote");
+        await quote.waitFor({ state: "hidden" });
+        await click(owner, "Motivational quote");
+        await quote.waitFor();
+        const active = quote.locator('[aria-hidden="false"]');
+        await owner.waitForFunction(text =>
+            document.querySelector('#widget-quote [aria-hidden="false"]').textContent !== text,
+            await active.textContent(), { timeout: 7000 });
+        console.log("Transparent quote placement, toggle and rotation passed");
         await click(owner, "Start");
         await click(owner, "Study Goals");
         await click(owner, "Done");
