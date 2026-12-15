@@ -6,11 +6,12 @@ import {
 } from "lucide-react";
 import FocusTimer from "./FocusTimer.jsx";
 import RoomsPanel from "./RoomsPanel.jsx";
+import RoomPlan, { RoomDetails, SharedClock } from "./RoomPlan.jsx";
 import PreferencesForm from "./PreferencesForm.jsx";
 import { AudioSettings, BackgroundSettings, Range, WorkspaceBackground } from "./WorkspaceMedia.jsx";
 import { FloatingWidget, WorkspaceHistory, WorkspaceStats } from "./WorkspaceWidgets.jsx";
 import { defaultPreferences, requestPreferences } from "../lib/preferences.js";
-import { useWorkspace } from "../lib/workspace.js";
+import { sounds, useWorkspace } from "../lib/workspace.js";
 import { useAmbient } from "../lib/ambient.js";
 
 const quotes = [
@@ -76,16 +77,17 @@ const drawerTitles = {
   background: "Backgrounds", audio: "Ambient sounds", settings: "Workspace settings",
 };
 
-function Sidebar({ page, navigate, accountName, signingOut, onSignOut }) {
+function Sidebar({ page, navigate, accountName, signingOut, onSignOut, group }) {
   return (
-    <nav id="solo-navigation" className="ws-sidebar" aria-label="Solo Room navigation">
+    <nav id="solo-navigation" className="ws-sidebar" aria-label="Study navigation">
       <a className="ws-brand" href="#home" aria-label="StudyRoom dashboard" title="StudyRoom">
         <span className="sr-brand-mark" aria-hidden="true"><span /><span /></span>
       </a>
       <a href="#home" title="Dashboard"><House aria-hidden="true" />Dashboard</a>
       {pages.map(([id, Icon, label]) => (
         <button key={id} type="button" aria-current={page === id ? "page" : undefined}
-          onClick={() => navigate(id)} title={label}><Icon aria-hidden="true" />{label}</button>
+          onClick={() => navigate(id)} title={group && id === "solo" ? "Room desk" : label}>
+          <Icon aria-hidden="true" />{group && id === "solo" ? "Room desk" : label}</button>
       ))}
       <span className="ws-sidebar-spacer" />
       <button type="button" disabled={signingOut} onClick={onSignOut} title={`Sign out ${accountName}`}>
@@ -120,9 +122,19 @@ function WorkspaceSettings({ preferences, savePreferences, preferenceError, load
   );
 }
 
-export default function SoloRoom({ session, accountName, signingOut, signOutError, onSignOut, view }) {
-  const [section, roomId] = (view ?? "").split("/");
-  const page = pages.some(([id]) => id === section) ? section : "solo";
+export default function SoloRoom(props) {
+  const [section, roomId, subpage] = (props.view ?? "").split("/");
+  if (section === "rooms" && /^[a-f0-9-]{36}$/i.test(roomId)) {
+    return <RoomPlan key={roomId} roomId={roomId} session={props.session}>
+      {group => <Workspace {...props} group={group} section={subpage} />}
+    </RoomPlan>;
+  }
+  return <Workspace {...props} section={section} />;
+}
+
+function Workspace({ session, accountName, signingOut, signOutError, onSignOut, section, group }) {
+  const page = group && section === "details" ? "details"
+    : pages.some(([id]) => id === section) ? section : "solo";
   const [drawer, setDrawer] = useState("");
   const [sidebar, setSidebar] = useState(false);
   const [clean, setClean] = useState(false);
@@ -138,7 +150,26 @@ export default function SoloRoom({ session, accountName, signingOut, signOutErro
   const stage = useRef(null);
   const heading = useRef(null);
   const workspace = useWorkspace(session);
-  const { value, update } = workspace;
+  const [personal, setPersonal] = useState({});
+  const plan = group?.plan;
+  const widgetDefaults = plan?.open_widgets.join(",");
+  useEffect(() => {
+    setPersonal(previous => {
+      const { background, widgets, ...rest } = previous;
+      return rest;
+    });
+  }, [plan?.scene, widgetDefaults]);
+  const value = group ? {
+    ...workspace.value,
+    background: plan.scene ?? workspace.value.background,
+    widgets: Object.fromEntries(Object.entries(workspace.value.widgets).map(([id, widget]) =>
+      [id, { ...widget, state: plan.open_widgets.includes(id) ? "open" : "closed" }])),
+    ...personal,
+  } : workspace.value;
+  function update(change) {
+    if (!group) return workspace.update(change);
+    setPersonal(previous => ({ ...previous, ...change({ ...value, ...previous }) }));
+  }
   const audio = useAmbient(value);
   latestToken.current = session;
 
@@ -174,7 +205,9 @@ export default function SoloRoom({ session, accountName, signingOut, signOutErro
   }
 
   function navigate(id) {
-    window.location.hash = id === "solo" ? "solo-room" : "solo-room?view=" + id;
+    const target = group && id !== "rooms"
+      ? "rooms/" + plan.id + (id === "solo" ? "" : "/" + id) : id;
+    window.location.hash = target === "solo" ? "solo-room" : "solo-room?view=" + target;
     setDrawer("");
     setSidebar(false);
   }
@@ -223,6 +256,9 @@ export default function SoloRoom({ session, accountName, signingOut, signOutErro
 
   const complete = study.tasks.filter((task) => task.is_done).length;
   const showingSolo = page === "solo";
+  const showDesk = group && showingSolo;
+  const toolCount = ["timer", "goals", "stats"].filter(id =>
+    value.widgets[id].state !== "closed" && !(clean && id === "stats")).length;
   const name = accountName || session.user.email || "Your account";
 
   return (
@@ -230,10 +266,10 @@ export default function SoloRoom({ session, accountName, signingOut, signOutErro
       data-motion={value.reducedMotion ? "reduced" : "system"} ref={stage}
       style={{ "--widget-opacity": value.opacity }}>
       <WorkspaceBackground value={value} onError={setNotice} />
-      {!clean && <Sidebar page={page} accountName={name} navigate={navigate}
+      {!clean && <Sidebar page={page} accountName={name} navigate={navigate} group={group}
         signingOut={signingOut} onSignOut={onSignOut} />}
       <main className="ws-main">
-        <h1 className="ws-sr-only" ref={heading} tabIndex={-1}>Solo Room</h1>
+        <h1 className="ws-sr-only" ref={heading} tabIndex={-1}>{plan?.name ?? "Solo Room"}</h1>
         <header className="ws-top">
           <div className="ws-controls" aria-label="Study widgets">
             {!clean && <button className="ws-menu" type="button" aria-controls="solo-navigation"
@@ -266,6 +302,23 @@ export default function SoloRoom({ session, accountName, signingOut, signOutErro
             </div>
           )}
         </header>
+        {group && !clean && <div className="ws-controls group-nav">
+          <button onClick={() => navigate("rooms")}>Back to rooms</button>
+          {!showDesk && <button onClick={() => navigate("solo")}>Return to desk</button>}
+          <button aria-pressed={page === "details"} onClick={() => navigate(page === "details" ? "solo" : "details")}>
+            <Users aria-hidden="true" /> Room details
+          </button>
+          {plan.ambience && <button onClick={() => {
+            update(current => ({ muted: false, sounds: { ...current.sounds,
+              [plan.ambience]: { ...current.sounds[plan.ambience], enabled: true } } }));
+            audio.play();
+            setDrawer("audio");
+          }}>Play {sounds[plan.ambience]}</button>}
+        </div>}
+        {group?.syncError && <p className="ws-notice" role="alert">{group.syncError}</p>}
+        {group?.feedback && <p className="ws-notice" role="status">{group.feedback}
+          <button aria-label="Dismiss room message" onClick={group.dismiss}><X aria-hidden="true" /></button>
+        </p>}
         {(notice || signOutError || workspace.error) && (
           <div className="ws-notice" role="alert">
             {signOutError || (workspace.error
@@ -275,7 +328,13 @@ export default function SoloRoom({ session, accountName, signingOut, signOutErro
             {notice && <button type="button" aria-label="Dismiss message" onClick={() => setNotice("")}><X aria-hidden="true" /></button>}
           </div>
         )}
-        <div className="ws-stage">
+        {group && <div hidden={page !== "details"} className="group-settings">
+          <RoomDetails session={session} group={group} />
+        </div>}
+        <div className={showDesk ? "group-desk" : "desk-content-wrapper"} hidden={page === "details"}>
+        {showDesk && <SharedClock {...group} />}
+        <div className={showDesk && toolCount > 1 ? "ws-stage group-tools" : "ws-stage"}
+          hidden={showDesk && !toolCount}>
           {loading ? <p className="ws-notice" role="status">Preparing your study timer…</p> : (
             <FocusTimer preferences={preferences} session={session} storageKey={`studyroom:${session.user.id}:timer`}
               onClock={setClock} onStudy={setStudy} onSettings={() => clean
@@ -286,7 +345,7 @@ export default function SoloRoom({ session, accountName, signingOut, signOutErro
               })} />
           )}
           {page === "rooms" && widget("rooms", "Group study",
-            <RoomsPanel session={session} roomId={roomId} />, { detail: true })}
+            <RoomsPanel session={session} />, { detail: true })}
           {widget("stats", "Study statistics", <WorkspaceStats session={session} study={study} compact={page !== "stats"} />,
             { detail: page === "stats", hidden: !showingSolo && page !== "stats" || clean })}
           {page === "history" && widget("history", "Study history", <WorkspaceHistory study={study} />, { detail: true })}
@@ -294,6 +353,7 @@ export default function SoloRoom({ session, accountName, signingOut, signOutErro
           {page === "profile" && widget("profile", "Your profile",
             <dl className="ws-stat-grid"><div><dt>Name</dt><dd>{name}</dd></div>
               <div><dt>Email</dt><dd>{session.user.email}</dd></div></dl>, { detail: true })}
+        </div>
         </div>
         <RotatingQuote initialIndex={value.quote}
           visible={showingSolo && !clean && value.widgets.quote.state === "open"} />

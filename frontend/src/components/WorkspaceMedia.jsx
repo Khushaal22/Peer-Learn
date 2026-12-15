@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { supabase } from "../lib/supabase.js";
 import { defaults, sounds } from "../lib/workspace.js";
 
-const catalog = {
+export const catalog = {
   mountains: "Mountain Sunset",
   anime: "Mount Fuji at Dusk",
   city: "Anime Study Vibe",

@@ -1,11 +1,10 @@
-import { useCallback, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { listRoomRows, requestRoom } from "../lib/rooms.js";
 import "../rooms.css";
-import RoomPlan from "./RoomPlan.jsx";
 
 const heartbeatInterval = 20_000;
 
-function RoomView({ room, session, onClose, onExit }) {
+export function RoomMembers({ room, session, onExit }) {
   const [members, setMembers] = useState([]);
   const [onlineIds, setOnlineIds] = useState(null);
   const [syncError, setSyncError] = useState("");
@@ -129,13 +128,6 @@ function RoomView({ room, session, onClose, onExit }) {
 
   return (
     <div className="room-view">
-      <div className="rooms-row">
-        <button type="button" disabled={saving} onClick={onClose}>
-          Back to rooms
-        </button>
-      </div>
-
-      <RoomPlan room={room} session={session} onExit={onExit} />
       <h3>Members</h3>
       {loading && <p role="status">Loading members…</p>}
       {syncError && <p role="alert">{syncError}</p>}
@@ -202,18 +194,16 @@ function RoomView({ room, session, onClose, onExit }) {
   );
 }
 
-function openRoom(id) {
+export function openRoom(id) {
   window.location.hash = "solo-room?view=rooms" + (id ? "/" + id : "");
 }
 
-export default function RoomsPanel({ session, roomId }) {
+export default function RoomsPanel({ session }) {
   const [rooms, setRooms] = useState([]);
-  const selectedRoom = rooms.find(room => room.id === roomId);
   const [loading, setLoading] = useState(true);
   const [creating, setCreating] = useState(false);
   const [loadError, setLoadError] = useState("");
   const [createError, setCreateError] = useState("");
-  const [notice, setNotice] = useState("");
   const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
@@ -244,7 +234,6 @@ export default function RoomsPanel({ session, roomId }) {
     const name = String(new FormData(form).get("name")).trim();
     setCreating(true);
     setCreateError("");
-    setNotice("");
 
     try {
       const room = await requestRoom(session, "", {
@@ -272,21 +261,8 @@ export default function RoomsPanel({ session, roomId }) {
     setAttempt((value) => value + 1);
   }
 
-  const exitRoom = useCallback((roomId, message) => {
-    openRoom();
-    setRooms((current) => current.filter((room) => room.id !== roomId));
-    setNotice(message);
-    setAttempt((value) => value + 1);
-  }, []);
-
-  if (selectedRoom) {
-    return <RoomView key={roomId} room={selectedRoom} session={session} onExit={exitRoom}
-      onClose={() => { openRoom(); reloadRooms(); }} />;
-  }
-
   return (
     <section className="panel rooms-panel" aria-labelledby="private-rooms-heading">
-      {roomId && !loading && !loadError && <p role="status">This room is unavailable.</p>}
       <div className="rooms-row">
         <h2 id="private-rooms-heading">Private rooms</h2>
         <button type="button" disabled={loading} onClick={reloadRooms}>
@@ -311,7 +287,6 @@ export default function RoomsPanel({ session, roomId }) {
 
       {createError && <p role="alert">{createError}</p>}
       {loadError && <p role="alert">{loadError}</p>}
-      {notice && <p role="status">{notice}</p>}
       {loading && <p role="status">Loading rooms…</p>}
       {!loading && !loadError && rooms.length === 0 && <p>No rooms yet.</p>}
 
@@ -323,10 +298,7 @@ export default function RoomsPanel({ session, roomId }) {
               <button
                 type="button"
                 aria-label={`Open ${room.name}`}
-                onClick={() => {
-                  setNotice("");
-                  openRoom(room.id);
-                }}
+                onClick={() => openRoom(room.id)}
               >
                 Open
               </button>
