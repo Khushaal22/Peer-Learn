@@ -262,6 +262,13 @@ router.post("/:roomId/presence", async (_request, response) => {
 
 const revision = z.number().int().nonnegative();
 const command = z.discriminatedUnion("action", [
+    z.strictObject({
+        action: z.literal("desk"), revision,
+        scene: z.enum(["mountains", "anime", "city", "cozy", "rainy", "library", "nature"]).nullable(),
+        ambience: z.enum(["rain", "thunder", "forest", "ocean", "cafe", "noise", "fire", "lofi"]).nullable(),
+        widgets: z.array(z.enum(["timer", "goals", "stats", "quote"])).max(4)
+            .refine(items => new Set(items).size === items.length),
+    }),
     z.strictObject({ action: z.literal("start"), revision }),
     z.strictObject({ action: z.literal("pause"), revision }),
     z.strictObject({ action: z.literal("reset"), revision, minutes: z.number().int().min(1).max(180) }),
@@ -283,7 +290,9 @@ async function roomPlan(request, response) {
         if (!parsed.success) return invalidInput(response, parsed.error);
         for (const [key, value] of Object.entries(parsed.data)) params[`p_${key}`] = value;
     }
-    const { data, error } = await supabase.rpc("room_plan", params);
+    const configuring = params.p_action === "desk";
+    if (configuring) delete params.p_action;
+    const { data, error } = await supabase.rpc(configuring ? "configure_room_desk" : "room_plan", params);
     if (error?.code === "P0002") return roomNotFound(response);
     if (error?.code === "42501") return ownerRequired(response);
     if (error?.code === "23514") return response.status(400).json({ error: "Invalid room settings." });

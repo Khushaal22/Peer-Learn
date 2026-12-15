@@ -122,6 +122,17 @@ async function verify() {
         assert.equal((await api(member, plan)).next_at, saved.next_at);
         assert.equal((await edit({ ...schedule, revision: 6, days: [] })).next_at, null);
         await edit({ action: "rename", revision: 7, name: "Exam prep" });
+        const desk = { action: "desk", revision: 8, scene: "city", ambience: "rain", widgets: ["quote", "goals"] };
+        await api(member, plan, 403, "PATCH", desk);
+        await edit({ ...desk, scene: "custom:private" }, 400);
+        await edit({ ...desk, widgets: ["unknown"] }, 400);
+        await edit(desk);
+        await edit(desk, 409);
+        const shared = await api(member, plan);
+        assert.deepEqual(shared.open_widgets, desk.widgets);
+        assert.equal(shared.scene, desk.scene);
+        assert.equal(shared.ambience, desk.ambience);
+        assert.equal(shared.duration_minutes, 10);
         assert.equal((await api(member, "/rooms"))[0].name, "Exam prep");
         await api(owner, path + "/members/" + member.user.id, 204, "DELETE");
         await api(member, plan, 404);
