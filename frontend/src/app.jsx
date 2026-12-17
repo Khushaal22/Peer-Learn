@@ -1,6 +1,7 @@
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import AuthPage from "./components/AuthPage.jsx";
 import FocusTimer from "./components/FocusTimer.jsx";
+import VantaBackground from "./components/VantaBackground.jsx";
 import { defaultPreferences } from "./lib/preferences.js";
 import { readStorage } from "./lib/storage.js";
 import "./app.css";
@@ -10,6 +11,7 @@ import "./dashboard.css";
 import "./auth.css";
 
 const SoloRoom = lazy(() => import("./components/SoloRoom.jsx"));
+const AboutReveal = lazy(() => import("./components/AboutReveal.jsx"));
 
 const homeRoute = "#home";
 const guestRoute = "#guest-room";
@@ -82,23 +84,10 @@ function Header({ session, ready, signingOut, onSignOut }) {
   );
 }
 
-function BookIllustration({ room = false }) {
-  return (
-    <div className={room ? "sr-art sr-room-art" : "sr-art"} aria-hidden="true">
-      <div className="sr-art-glow" />
-      <div className="sr-orbit sr-orbit-outer" />
-      <div className="sr-orbit sr-orbit-inner" />
-      <div className="sr-book">
-        <span className="sr-book-page" />
-        <span className="sr-book-page" />
-      </div>
-    </div>
-  );
-}
-
 function Dashboard({ onSoloRoom }) {
+  const about = useRef(null);
   return (
-    <main id="home" className="sr-shell sr-dashboard">
+    <main id="home" className="sr-dashboard">
       <section className="sr-hero" aria-labelledby="welcome-title">
         <div className="sr-hero-content">
           <h1 id="welcome-title">
@@ -123,16 +112,17 @@ function Dashboard({ onSoloRoom }) {
           <p className="sr-hero-note">Start Study opens a guest room instantly.</p>
         </div>
 
-        <BookIllustration />
+        <VantaBackground scene="globe" className="home-globe" />
       </section>
 
-      <section id="about" className="sr-about" aria-labelledby="about-title">
+      <section ref={about} id="about" className="sr-shell sr-about" aria-labelledby="about-title">
         <h2 id="about-title">About StudyRoom</h2>
         <p>
           StudyRoom is a distraction-free space for individual study. Open a room,
           settle into your work, and build a more focused study routine at your own pace.
         </p>
       </section>
+      <Suspense fallback={null}><AboutReveal section={about} /></Suspense>
     </main>
   );
 }
@@ -149,8 +139,9 @@ function GuestStudySpace() {
   }, []);
 
   return (
-    <main className="sr-shell sr-dashboard">
-      <section className="sr-hero sr-room sr-guest-room" aria-labelledby="room-title">
+    <main className="sr-guest-page">
+      <VantaBackground scene="clouds" className="guest-clouds" />
+      <section className="sr-shell sr-hero sr-room sr-guest-room" aria-labelledby="room-title">
         <div className="sr-hero-content">
           <h1 id="room-title" ref={title} tabIndex={-1}>Guest study room</h1>
           <div className="desk sr-guest-desk" data-theme={preferences.theme}>
@@ -166,8 +157,6 @@ function GuestStudySpace() {
             <span aria-hidden="true">←</span> Back to Home
           </a>
         </div>
-
-        <BookIllustration room />
       </section>
     </main>
   );

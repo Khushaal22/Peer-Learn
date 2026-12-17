@@ -1,3 +1,4 @@
+import Loading from "./Loading.jsx";
 import { useEffect, useRef, useState } from "react";
 import * as Tooltip from "@radix-ui/react-tooltip";
 import {
@@ -100,7 +101,7 @@ function Sidebar({ page, navigate, accountName, signingOut, onSignOut, group }) 
 function WorkspaceSettings({ preferences, savePreferences, preferenceError, loading, reload, value, update, clean, setClean }) {
   return (
     <div className="ws-form">
-      {loading && <p role="status">Loading timer settings…</p>}
+      {loading && <Loading>Loading timer settings…</Loading>}
       {preferenceError && <p role="alert">{preferenceError} <button type="button" onClick={reload}>Retry</button></p>}
       {!loading && !preferenceError && (
         <PreferencesForm preferences={preferences} onSave={savePreferences} />
@@ -112,7 +113,7 @@ function WorkspaceSettings({ preferences, savePreferences, preferenceError, load
         <label className="ws-check">
           <input type="checkbox" checked={value.reducedMotion}
             onChange={(event) => update(() => ({ reducedMotion: event.target.checked }))} />
-          Reduce motion
+          Reduce motion in controls and uploaded videos
         </label>
         <button type="button" aria-pressed={clean} onClick={() => setClean(!clean)}>
           {clean ? "Show workspace controls" : "Enter distraction-free mode"}
@@ -150,6 +151,7 @@ function Workspace({ session, accountName, signingOut, signOutError, onSignOut, 
   const stage = useRef(null);
   const heading = useRef(null);
   const workspace = useWorkspace(session);
+  const [showClouds, setShowClouds] = useState(!group);
   const [personal, setPersonal] = useState({});
   const plan = group?.plan;
   const widgetDefaults = plan?.open_widgets.join(",");
@@ -265,7 +267,7 @@ function Workspace({ session, accountName, signingOut, signOutError, onSignOut, 
     <div className={`desk ws ${clean ? "ws-clean" : ""} ${sidebar ? "ws-sidebar-open" : ""}`} data-theme={preferences.theme}
       data-motion={value.reducedMotion ? "reduced" : "system"} ref={stage}
       style={{ "--widget-opacity": value.opacity }}>
-      <WorkspaceBackground value={value} onError={setNotice} />
+      <WorkspaceBackground value={value} onError={setNotice} showClouds={showClouds} />
       {!clean && <Sidebar page={page} accountName={name} navigate={navigate} group={group}
         signingOut={signingOut} onSignOut={onSignOut} />}
       <main className="ws-main">
@@ -364,7 +366,8 @@ function Workspace({ session, accountName, signingOut, signOutError, onSignOut, 
               <button type="button" aria-label="Close customization" onClick={() => setDrawer("")}><X aria-hidden="true" /></button>
             </header>
             <div className="ws-widget-content">
-              {drawer === "background" && <BackgroundSettings value={value} update={update} userId={session.user.id} />}
+              {drawer === "background" && <BackgroundSettings value={value} update={update} userId={session.user.id}
+                showClouds={showClouds} setShowClouds={group ? undefined : setShowClouds} />}
               {drawer === "audio" && <AudioSettings value={value} update={update} audio={audio} />}
               {drawer === "settings" && settings()}
             </div>

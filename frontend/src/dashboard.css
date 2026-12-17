@@ -195,6 +195,62 @@ a {
   padding-block: clamp(1.5rem, 4vw, 3.5rem) 3rem;
 }
 
+#home {
+  background: #f3edfc;
+  min-height: calc(100svh - 4.75rem);
+  padding-top: 0;
+}
+
+#home .sr-hero {
+  border: none;
+  border-radius: 0;
+  background: radial-gradient(ellipse at 75% 50%, #deccfa, transparent 55%);
+  padding-inline: max(1.5rem, (100% - 72rem) / 2);
+  min-height: clamp(34rem, 68svh, 44rem);
+}
+
+.home-globe {
+  position: absolute;
+  inset: 0;
+  max-height: 51vw;
+  margin-block: auto;
+  pointer-events: none;
+  mask-image: linear-gradient(to right, #0001, #0002 38%, black 60%),
+              linear-gradient(transparent, black 10% 82%, transparent);
+  mask-composite: intersect;
+}
+
+@media (max-width: 48rem) {
+  #home .sr-hero {
+    padding-inline: 1rem;
+    min-height: auto;
+    background: transparent;
+  }
+  .home-globe {
+    position: relative;
+    width: 115%;
+    max-height: none;
+    height: clamp(15rem, 66vw, 21rem);
+    right: 17%;
+    left: auto;
+    margin-top: 1rem;
+    mask-image: linear-gradient(transparent, black 10% 82%, transparent);
+  }
+  #home .sr-about { padding-top: 1rem; }
+}
+
+@media (30rem <= width <= 48rem) {
+  .home-globe { right: 26%; }
+}
+
+@media (45rem <= width <= 48rem) {
+  .home-globe { right: 34%; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .home-globe { display: none; }
+}
+
 .sr-hero {
   display: grid;
   grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr);
@@ -249,75 +305,6 @@ a {
   font-size: 0.85rem;
 }
 
-.sr-art {
-  position: relative;
-  isolation: isolate;
-  display: grid;
-  min-height: 25rem;
-  place-items: center;
-  pointer-events: none;
-}
-
-.sr-art-glow,
-.sr-orbit {
-  position: absolute;
-  border-radius: 50%;
-}
-
-.sr-art-glow {
-  z-index: -1;
-  width: min(100%, 30rem);
-  aspect-ratio: 1;
-  background: radial-gradient(circle, #b9a2e4a8 0%, #d8c6f066 50%, transparent 72%);
-}
-
-.sr-orbit {
-  width: min(83%, 24rem);
-  aspect-ratio: 1;
-  border: 1px solid #fff9;
-}
-
-.sr-orbit-inner {
-  width: min(69%, 20rem);
-  border-color: #fff6;
-}
-
-.sr-book {
-  display: flex;
-  gap: 0.25rem;
-  width: min(61%, 16rem);
-  aspect-ratio: 1.65;
-  transform: rotate(-11deg);
-  filter: drop-shadow(0.65rem 1.15rem 1.15rem #49347336);
-}
-
-.sr-book-page {
-  flex: 1;
-  align-self: stretch;
-  border: 1px solid #fff9;
-  border-radius: 1.15rem 0.3rem 0.2rem 1rem;
-  background:
-    repeating-linear-gradient(
-      to bottom,
-      transparent 0 0.72rem,
-      #a98bc943 0.72rem 0.78rem
-    ) center / 64% 61% no-repeat,
-    linear-gradient(130deg, #fff 6%, #ece1fc 65%, #d4c3ee);
-  transform: skewY(9deg);
-}
-
-.sr-book-page:last-child {
-  border-radius: 0.3rem 1.15rem 1rem 0.2rem;
-  background:
-    repeating-linear-gradient(
-      to bottom,
-      transparent 0 0.72rem,
-      #a98bc943 0.72rem 0.78rem
-    ) center / 64% 61% no-repeat,
-    linear-gradient(220deg, #fff 6%, #ede4ff 72%, #d4c3ee);
-  transform: skewY(-9deg);
-}
-
 .sr-about {
   display: grid;
   grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
@@ -351,7 +338,37 @@ a {
   font-size: clamp(2.8rem, 6vw, 5rem);
 }
 
+/* The room heading receives route focus but is not an interactive control. */
+.sr-guest-room #room-title:focus {
+  outline: none;
+}
+
+.sr-guest-page {
+  min-height: calc(100svh - 4.75rem);
+  padding-block: clamp(1rem, 4vw, 3rem);
+  background: linear-gradient(#9ad5f1, #f7f2ff);
+  clip-path: inset(0);
+}
+
+.guest-clouds {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+}
+
+.sr-hero.sr-guest-room {
+  grid-template-columns: minmax(0, 36rem);
+  background: transparent;
+  border: none;
+  overflow: visible;
+}
+
 .sr-guest-room .sr-hero-content {
+  padding-inline: clamp(1rem, 3vw, 2.5rem);
+  background: rgb(255 255 255 / 68%);
+  border: 1px solid #ffffffb3;
+  border-radius: inherit;
+  box-shadow: 0 16px 55px #2036571a;
   padding-block: clamp(1.5rem, 5vw, 3.5rem);
 }
 
@@ -475,26 +492,6 @@ a {
   .sr-hero-content {
     padding: clamp(1.5rem, 6vw, 3rem);
     padding-bottom: 0;
-  }
-
-  .sr-art {
-    min-height: clamp(12rem, 43vw, 18rem);
-  }
-
-  .sr-art-glow {
-    width: min(80%, 22rem);
-  }
-
-  .sr-orbit {
-    width: clamp(10rem, 40vw, 16rem);
-  }
-
-  .sr-orbit-inner {
-    width: clamp(8rem, 34vw, 13rem);
-  }
-
-  .sr-book {
-    width: clamp(6.5rem, 26vw, 10rem);
   }
 
   .sr-about {

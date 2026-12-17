@@ -1,0 +1,149 @@
+@media (hover: hover) and (pointer: fine) and (forced-colors: none) {
+  body, #root :is(button:enabled:not(.ws-drag), a, summary) {
+    cursor: url("/pointer.svg") 2 2, auto;
+  }
+}
+
+:where(button, [role="button"], .sr-button, .ws-sidebar a, summary) {
+  position: relative;
+}
+[data-shining]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  border-radius: inherit;
+  opacity: var(--shine-opacity, 1);
+  background: radial-gradient(ellipse 48% 115% at var(--glint, 0%) 78%,
+    #ffffffc9, #83efffa6 36%, #23bdf354 65%, transparent);
+  box-shadow: inset 0 -2px 9px #3bdfff85, inset 0 0 0 1px #86f4ff91;
+}
+@media (forced-colors: active) {
+  [data-shining]::after { display: none; }
+}
+.cursor-halo, .click-orb {
+  position: fixed;
+  left: -21px;
+  top: -21px;
+  width: 42px;
+  height: 42px;
+  z-index: 2147483647;
+  border-radius: 50%;
+  border: 1px solid #42dcff;
+  background: radial-gradient(circle at 43% 60%, white, #85efff 29%, #12b8df 40%, transparent 42%);
+  pointer-events: none;
+}
+.cursor-halo {
+  background: radial-gradient(circle at center, transparent 42%, #8defff42);
+  box-shadow: 0 0 6px #259bc34a;
+  margin: 4px;
+  width: 34px;
+  height: 34px;
+}
+@media (prefers-reduced-motion: reduce), (forced-colors: active) {
+  .cursor-halo, .click-orb { display: none; }
+  .loading-flower { transform: none !important; }
+}
+[data-motion="reduced"] .loading-flower { transform: none !important; }
+.loading-flower {
+  display: inline-block;
+  width: 1.55em;
+  height: 1.55em;
+  margin-right: .55em;
+  vertical-align: middle;
+  background: linear-gradient(45deg, #fa9cde, #abaffb, #00bfdb);
+  mask: radial-gradient(circle closest-side, black 97%, transparent) 0 0 / 50% 50%;
+}
+
+.theme-track {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0,1fr));
+  position: relative;
+  padding: 4px;
+  border: 1px solid var(--line);
+  border-radius: 2rem;
+  background: var(--field);
+  margin-top: .4rem;
+}
+.theme-pill {
+  position: absolute;
+  inset-block: 4px;
+  width: calc((100% - 8px) / 3);
+  left: calc(4px + var(--slot) * (100% - 8px) / 3);
+  background: radial-gradient(ellipse at 65% 30%, white, #acf3ff 60%, #2dd5f1);
+  box-shadow: inset 0 -2px 5px #049fb955, 0 2px 6px #184e7622;
+  border-radius: inherit;
+}
+.desk .theme-track button, .desk .theme-track button[aria-pressed] {
+  position: relative;
+  border-radius: inherit;
+  background: transparent;
+  border: 0;
+  font-size: .8rem;
+  padding: .35rem .1rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: .25rem;
+}
+.desk .theme-track button[aria-pressed="true"] { color: #06364b; font-weight: 650; }
+.theme-track button[aria-pressed="true"] svg { fill: #11bdd9; }
+
+.range-track { position: relative; padding: 0 .6rem; }
+.ws .range-track input[type="range"] {
+  appearance: none;
+  display: block;
+  margin: 0;
+  width: calc(100% + 1.2rem);
+  margin-inline: -.6rem;
+  border: none;
+  background: linear-gradient(to right, #f5abeb, #aaa9fd var(--progress), #08b8d7 var(--progress)) center / calc(100% - 1.2rem) .54rem no-repeat;
+  cursor: pointer;
+}
+.range-track input::-webkit-slider-thumb {
+  appearance: none;
+  width: 1.2rem;
+  height: 1.2rem;
+  border-radius: 50%;
+  border: 2px solid #e5fcff;
+  background: radial-gradient(circle at 35% 35%, white, #63ddef 55%, #0284a8);
+  box-shadow: 0 1px 5px #31364b77;
+}
+.range-track input::-moz-range-thumb {
+  background: #74edff;
+  border: 2px solid white;
+  border-radius: 50%;
+}
+.range-track b {
+  position: absolute;
+  z-index: 2;
+  bottom: 100%;
+  left: clamp(0px, calc(var(--progress) - 1.55rem), 100% - 3.1rem);
+  width: 3.1rem;
+  padding: .35rem 0;
+  text-align: center;
+  font-size: .75rem;
+  color: #132b42;
+  border: 2px solid #fab9ec;
+  border-radius: 1rem;
+  background: #cefaff;
+  opacity: 0;
+  pointer-events: none;
+}
+.range-track b::after {
+  content: "";
+  position: absolute;
+  top: 100%;
+  left: calc(50% - .32rem);
+  border: .32rem solid transparent;
+  border-top-color: #fab9ec;
+}
+.range-track:has(input:active, input:focus-visible) b { opacity: 1; }
+@media (hover:hover) {
+  .range-track:hover b { opacity: 1; }
+}
+@media (forced-colors: active) {
+  .ws .range-track input[type="range"] { appearance: auto; }
+  .desk .theme-track button[aria-pressed="true"] { outline: 2px solid Highlight; }
+}

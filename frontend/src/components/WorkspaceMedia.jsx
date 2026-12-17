@@ -1,4 +1,7 @@
+import Loading from "./Loading.jsx";
+import VantaBackground from "./VantaBackground.jsx";
 import { useEffect, useState } from "react";
+import { animate } from "../lib/gsap.js";
 import { supabase } from "../lib/supabase.js";
 import { defaults, sounds } from "../lib/workspace.js";
 
@@ -20,7 +23,21 @@ const videoPath = /\.(mp4|webm)$/;
 const builtIn = (id, thumbnail = false) => `${import.meta.env.BASE_URL}scenes/${thumbnail ? "thumb-" : ""}${id}.jpg`;
 const bucket = () => supabase.storage.from("study-backgrounds");
 
-export function WorkspaceBackground({ value, onError }) {
+export function WorkspaceBackground({ value, onError, showClouds }) {
+  return (
+    <div className="ws-background" aria-hidden="true"
+      style={{ "--brightness": value.brightness, "--blur": `${value.blur}px`, "--overlay": value.overlay,
+        "--scene-scale": 1 + value.blur * 0.004 }}>
+      {showClouds ? (
+        <div className="ws-scene visible ws-clouds">
+          <VantaBackground scene="soloClouds" className="ws-clouds-canvas" />
+        </div>
+      ) : <MediaScene value={value} onError={onError} />}
+    </div>
+  );
+}
+
+function MediaScene({ value, onError }) {
   const [past, setPast] = useState(null);
   const [scene, setScene] = useState(null);
   const [loaded, setLoaded] = useState(false);
@@ -81,9 +98,7 @@ export function WorkspaceBackground({ value, onError }) {
 
   const fallback = failed || !past ? builtIn("mountains") : past;
   return (
-    <div className="ws-background" aria-hidden="true"
-      style={{ "--brightness": value.brightness, "--blur": `${value.blur}px`, "--overlay": value.overlay,
-        "--scene-scale": 1 + value.blur * 0.004 }}>
+    <>
       <img className="ws-scene visible" src={fallback} alt="" />
       {scene && !failed && (
         scene.video
@@ -93,27 +108,35 @@ export function WorkspaceBackground({ value, onError }) {
           : <img key={scene.url} className={`ws-scene ${loaded ? "visible" : ""}`} src={scene.url}
               alt="" onLoad={() => setLoaded(true)} onError={() => setFailed(true)} />
       )}
-    </div>
+    </>
   );
 }
 
 export function Range({ label, min = 0, max = 1, step = 0.01, value, onChange }) {
   const textValue = max <= 1.4 ? `${Math.round(value * 100)}%` : `${value}px`;
   return (
-    <label className="ws-range">
+    <label className="ws-range" style={{ "--progress": ((value - min) / (max - min)) * 100 + "%" }}>
       <span>{label} <output>{textValue}</output></span>
-      <input type="range" min={min} max={max} step={step} value={value}
-        aria-valuetext={textValue} onChange={(event) => onChange(Number(event.target.value))} />
+      <div className="range-track">
+        <input type="range" min={min} max={max} step={step} value={value} aria-label={label}
+          onFocus={(event) => animate(event.target.nextElementSibling, { scale: 0.55, y: 8 },
+            { scale: 1, y: 0, duration: 0.32, ease: "back.out(2)" })}
+          aria-valuetext={textValue} onChange={(event) => onChange(Number(event.target.value))} />
+        <b aria-hidden="true">{textValue}</b>
+      </div>
     </label>
   );
 }
 
-export function BackgroundSettings({ value, update, userId }) {
+export function BackgroundSettings({ value, update, userId, showClouds, setShowClouds }) {
   const [files, setFiles] = useState([]);
   const [error, setError] = useState("");
   const [working, setWorking] = useState(false);
   const [loading, setLoading] = useState(true);
-  const choose = (background) => update(() => ({ background }));
+  function choose(background) {
+    setShowClouds?.(false);
+    update(() => ({ background }));
+  }
 
   useEffect(() => {
     let live = true;
@@ -174,7 +197,10 @@ export function BackgroundSettings({ value, update, userId }) {
       const { error } = await bucket().remove([path]);
       if (error) throw error;
       setFiles((current) => current.filter((item) => item.path !== path));
-      if (value.background === `custom:${path}`) choose(defaults.background);
+      if (value.background === `custom:${path}`) {
+        setShowClouds?.(true);
+        update(() => ({ background: defaults.background }));
+      }
     } catch {
       setError("Could not remove that background.");
     } finally {
@@ -187,7 +213,7 @@ export function BackgroundSettings({ value, update, userId }) {
       <div className="ws-gallery">
         {Object.entries(catalog).map(([id, label]) => (
           <button key={id} type="button"
-            aria-pressed={!value.background.startsWith("custom:") && sceneId(value.background) === id}
+            aria-pressed={!showClouds && !value.background.startsWith("custom:") && sceneId(value.background) === id}
             onClick={() => choose(id)}>
             <img loading="lazy" src={builtIn(id, true)} alt="" />
             {label}
@@ -197,12 +223,12 @@ export function BackgroundSettings({ value, update, userId }) {
       <label>Upload a private image or video
         <input type="file" accept={Object.keys(formats).join(",")} disabled={working} onChange={upload} />
       </label>
-      {loading && <p role="status">Loading uploads…</p>}
+      {loading && <Loading>Loading uploads…</Loading>}
       {error && <p role="alert">{error}</p>}
       {files.length > 0 && <div className="ws-gallery">
         {files.map(({ path, url }, index) => (
           <div key={path}>
-            <button type="button" disabled={working} aria-pressed={value.background === `custom:${path}`}
+            <button type="button" disabled={working} aria-pressed={!showClouds && value.background === `custom:${path}`}
               onClick={() => choose(`custom:${path}`)}>
               <img loading="lazy" src={url ?? builtIn("mountains", true)} alt="" />
               {videoPath.test(path) ? "Video" : "Image"} {index + 1}
@@ -216,9 +242,12 @@ export function BackgroundSettings({ value, update, userId }) {
         onChange={(brightness) => update(() => ({ brightness }))} />
       <Range label="Overlay" max={0.75} value={value.overlay} onChange={(overlay) => update(() => ({ overlay }))} />
       <Range label="Blur" max={16} step={1} value={value.blur} onChange={(blur) => update(() => ({ blur }))} />
-      <button type="button" onClick={() => update(() => ({
-        background: defaults.background, brightness: defaults.brightness, overlay: defaults.overlay, blur: defaults.blur,
-      }))}>Reset background</button>
+      <button type="button" onClick={() => {
+        setShowClouds?.(true);
+        update(() => ({
+          background: defaults.background, brightness: defaults.brightness, overlay: defaults.overlay, blur: defaults.blur,
+        }));
+      }}>Reset background</button>
     </div>
   );
 }

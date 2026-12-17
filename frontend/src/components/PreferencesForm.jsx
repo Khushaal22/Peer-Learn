@@ -1,4 +1,34 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
+import { Monitor, Moon, Sun } from "lucide-react";
+import { animate } from "../lib/gsap.js";
+
+const themes = [["system", "System", Monitor], ["light", "Day", Sun], ["dark", "Night", Moon]];
+
+function ThemePicker({ value, change }) {
+  const track = useRef(null);
+  return (
+    <div>
+      <span>Theme</span>
+      <div className="theme-track" ref={track} role="group" aria-label="Theme"
+        style={{ "--slot": themes.findIndex(([id]) => id === value) }}>
+        <span className="theme-pill" aria-hidden="true" />
+        {themes.map(([id, label, Icon], index) => (
+          <button key={id} type="button" aria-pressed={value === id}
+            onClick={(event) => {
+              const offset = (themes.findIndex(([key]) => key === value) - index) * 100;
+              if (!offset) return;
+              change(id);
+              animate(track.current.firstElementChild, { xPercent: offset }, { xPercent: 0, duration: 0.35 });
+              animate(event.currentTarget.querySelector("svg"), { rotation: -65, scale: 0.5 },
+                { rotation: 0, scale: 1, duration: 0.45, ease: "back.out(2)" });
+            }}>
+            <Icon size={16} aria-hidden="true" />{label}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
 
 const durationFields = [
   { name: "focus_minutes", label: "Focus minutes", max: 180 },
@@ -54,18 +84,8 @@ export default function PreferencesForm({ preferences, onSave, showTheme = true,
                 />
               </label>
             ))}
-            {showTheme && <label>
-              Theme
-              <select
-                value={draft.theme}
-                onChange={(event) => setField("theme", event.target.value)}
-              >
-                <option value="system">System</option>
-                <option value="light">Light</option>
-                <option value="dark">Dark</option>
-              </select>
-            </label>}
           </div>
+          {showTheme && <ThemePicker value={draft.theme} change={(theme) => setField("theme", theme)} />}
           <label className="checkbox">
             <input
               type="checkbox"

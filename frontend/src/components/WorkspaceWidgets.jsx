@@ -1,3 +1,4 @@
+import Loading from "./Loading.jsx";
 import { useEffect, useRef, useState } from "react";
 import { loadSubjects } from "../lib/study.js";
 import { addDays, startOfWeek } from "date-fns";
@@ -116,7 +117,7 @@ export function WorkspaceHistory({ study }) {
           <option value="carry_forward">Carried forward</option>
         </select></label>
       </div>
-      {study.loading && <p role="status">Loading study history…</p>}
+      {study.loading && <Loading>Loading study history…</Loading>}
       {study.loadError && <p role="alert">{study.loadError} <button onClick={study.refresh}>Retry</button></p>}
       {!study.loading && !study.loadError && filtered.length === 0 && (
         <p>{records.length ? "No sessions match these filters." : "No finished sessions yet."}</p>
@@ -198,7 +199,7 @@ function SubjectProgress({ session, sessions }) {
         <button type="button" disabled={!offset} onClick={() => setOffset(offset + 1)}>Next week</button>
       </div>
       {error ? <p role="alert">{error} <button onClick={() => setAttempt(attempt + 1)}>Retry</button></p>
-        : !rows ? <p role="status">Loading progress…</p>
+        : !rows ? <Loading>Loading progress…</Loading>
         : !rows.length ? <p>No saved sessions this week.</p>
         : <dl className="ws-stat-grid">
           {rows.map(row => <div key={JSON.stringify(row.subject)}>
@@ -213,7 +214,7 @@ function SubjectProgress({ session, sessions }) {
 
 export function WorkspaceStats({ study, session, compact = false }) {
   if (study.loadError) return <p role="alert">{study.loadError} <button onClick={study.refresh}>Retry</button></p>;
-  if (study.loading) return <p role="status">Loading statistics…</p>;
+  if (study.loading) return <Loading>Loading statistics…</Loading>;
   const stats = summarize(study);
   const maximum = Math.max(1, ...stats.days.map((day) => day.focus + day.breaks));
   return (

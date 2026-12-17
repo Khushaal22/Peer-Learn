@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react";
 import {
     createTask,
     finishSession,
@@ -6,6 +6,8 @@ import {
     renameTask,
 } from "../lib/study.js";
 import "../study.css";
+
+const Loading = lazy(() => import("./Loading.jsx"));
 
 function durationText(milliseconds) {
     const seconds = Math.floor(milliseconds / 1000);
@@ -183,7 +185,7 @@ export default function StudyPanel({
                 <h2 id="study-tasks-title">Study tasks</h2>
                 <p className="study-muted">{openTasks.length} open · {study.tasks.length - openTasks.length} completed</p>
 
-                {loading && <p role="status">Loading study data…</p>}
+                {loading && <Suspense fallback="Loading study data…"><Loading>Loading study data…</Loading></Suspense>}
                 {loadError && (
                     <div>
                         <p role="alert">{loadError}</p>

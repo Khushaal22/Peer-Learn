@@ -1,3 +1,4 @@
+import Loading from "./Loading.jsx";
 import { useEffect, useState } from "react";
 import { listRoomRows, requestRoom } from "../lib/rooms.js";
 import "../rooms.css";
@@ -129,7 +130,7 @@ export function RoomMembers({ room, session, onExit }) {
   return (
     <div className="room-view">
       <h3>Members</h3>
-      {loading && <p role="status">Loading members…</p>}
+      {loading && <Loading>Loading members…</Loading>}
       {syncError && <p role="alert">{syncError}</p>}
       {actionError && <p role="alert">{actionError}</p>}
 
@@ -287,7 +288,7 @@ export default function RoomsPanel({ session }) {
 
       {createError && <p role="alert">{createError}</p>}
       {loadError && <p role="alert">{loadError}</p>}
-      {loading && <p role="status">Loading rooms…</p>}
+      {loading && <Loading>Loading rooms…</Loading>}
       {!loading && !loadError && rooms.length === 0 && <p>No rooms yet.</p>}
 
       {rooms.length > 0 && (
