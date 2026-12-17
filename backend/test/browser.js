@@ -15,6 +15,29 @@ module.exports = async function browserCheck(api, users) {
         browser = await chromium.launch({ channel: "msedge", headless: true });
         const errors = [];
         const click = (page, name) => page.getByRole("button", { name, exact: true }).click();
+        async function checkCloudMotion(page, selector) {
+            await page.locator(selector).waitFor();
+            // Sample sky away from the timer, widgets and rotating quote.
+            const capture = () => page.screenshot({ clip: { x: 730, y: 180, width: 350, height: 250 } });
+            const first = await capture();
+            await page.waitForTimeout(1500);
+            assert.ok(!first.equals(await capture()), "Clouds should move in " + selector);
+        }
+        async function checkShine(control) {
+            await control.hover();
+            await control.page().waitForFunction(el =>
+                el.hasAttribute("data-shining") &&
+                getComputedStyle(el, "::after").backgroundImage.includes("radial-gradient") &&
+                parseFloat(el.style.getPropertyValue("--glint")) > 10 &&
+                parseFloat(el.style.getPropertyValue("--glint")) < 85 &&
+                parseFloat(getComputedStyle(el, "::after").opacity) > 0.5,
+                await control.elementHandle(), { timeout: 2500 });
+            await control.page().waitForFunction(el => !el.hasAttribute("data-shining"),
+                await control.elementHandle(), { timeout: 2500 });
+            assert.ok(await control.evaluate(el => el.matches(":hover") &&
+                getComputedStyle(el, "::before").backgroundImage === "none" &&
+                getComputedStyle(el, "::after").backgroundImage === "none"));
+        }
         const pages = [];
         for (const user of users) {
             const page = await browser.newPage();
@@ -24,6 +47,13 @@ module.exports = async function browserCheck(api, users) {
             await page.locator("[name=email]").fill(user.email);
             await page.locator("[name=password]").fill(user.password);
             await page.locator(".sr-form button").click();
+            await page.locator(".ws-clouds canvas").waitFor();
+            if (!pages.length) {
+                await checkShine(page.getByRole("button", { name: "Solo Study", exact: true }));
+                await checkShine(page.locator("#widget-timer button[title=Minimize]"));
+                await checkShine(page.getByRole("button", { name: "Short break", exact: true }));
+                await checkShine(page.getByRole("button", { name: "Backgrounds", exact: true }));
+            }
             await click(page, "Group Rooms");
             pages.push(page);
         }
@@ -41,7 +71,16 @@ module.exports = async function browserCheck(api, users) {
         await owner.getByText(users[1].id).waitFor();
         await click(owner, "Return to desk");
         await click(member, "Refresh");
-        await click(member, "Open Weekly group");
+        await member.emulateMedia({ colorScheme: "dark" });
+        const open = member.getByRole("button", { name: "Open Weekly group" });
+        await checkShine(open);
+        await open.hover({ position: { x: 8, y: 10 } });
+        assert.equal(await open.getAttribute("data-shining"), null);
+        await member.mouse.move(0, 0);
+        await member.emulateMedia({ reducedMotion: "reduce" });
+        await checkShine(open);
+        await member.emulateMedia({ reducedMotion: "no-preference" });
+        await open.click();
         await member.getByText("The owner controls this timer.").waitFor();
         await member.locator('#widget-goals:visible').waitFor();
         await member.locator('button[aria-controls="widget-timer"]').click();
@@ -53,6 +92,7 @@ module.exports = async function browserCheck(api, users) {
         await click(member, "Study statistics");
         await member.locator('button[aria-controls="widget-timer"]').click();
         await member.locator('.ws-background img.visible[src$="city.jpg"]').first().waitFor();
+        assert.equal(await member.locator(".ws-clouds").count(), 0);
         assert.equal(await member.locator(".ws-widget .shared-clock").count(), 0);
         await click(member, "Play Rain");
         await click(member, "Pause mix");
@@ -83,6 +123,29 @@ module.exports = async function browserCheck(api, users) {
         await owner.locator(".shared-clock").waitFor();
         await click(owner, "Back to rooms");
         await click(owner, "Solo Study");
+        const clouds = owner.locator(".ws-clouds canvas");
+        await clouds.waitFor();
+        await click(owner, "Backgrounds");
+        await checkShine(owner.getByRole("button", { name: "Forest Workspace" }));
+        await click(owner, "Forest Workspace");
+        await owner.locator('.ws-background img.visible[src$="cozy.jpg"]').waitFor();
+        assert.equal(await clouds.count(), 0);
+        await click(owner, "Reset background");
+        await clouds.waitFor();
+        await click(owner, "Close customization");
+        await click(owner, "Workspace settings");
+        const reduce = owner.getByRole("checkbox", { name: /Reduce motion/ });
+        await reduce.check();
+        await click(owner, "Close customization");
+        await checkCloudMotion(owner, ".ws-clouds canvas");
+        await click(owner, "Workspace settings");
+        await reduce.uncheck();
+        await click(owner, "Close customization");
+        await owner.emulateMedia({ reducedMotion: "reduce" });
+        await clouds.waitFor({ state: "detached" });
+        await owner.emulateMedia({ reducedMotion: "no-preference" });
+        await clouds.waitFor();
+        console.log("Solo Clouds default, gallery, reset and reduced motion passed");
         const quote = owner.locator("#widget-quote");
         await quote.waitFor();
         for (const width of [1280, 998, 390]) {
@@ -116,6 +179,7 @@ module.exports = async function browserCheck(api, users) {
         const guest = await browser.newPage();
         await guest.goto(vite.resolvedUrls.local[0] + "#guest-room");
         await guest.getByRole("button", { name: "Pause", exact: true }).waitFor();
+        await checkCloudMotion(guest, ".guest-clouds canvas");
         assert.equal(await guest.getByText("Study history", { exact: true }).count(), 0);
         assert.deepEqual(errors, []);
         console.log("Browser flow passed for owner and member, mobile refresh and subject progress");
