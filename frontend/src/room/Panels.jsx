@@ -21,6 +21,21 @@ export const panelTitles = {
 
 const ambientIds = Object.keys(soundNames).filter((id) => id !== "lofi");
 
+// Icons drawn to match the sun, moon and reset icons: 20px box, round ends.
+const line = { fill: "none", stroke: "currentColor", strokeWidth: 1.7, strokeLinecap: "round", strokeLinejoin: "round" };
+
+export function CloseIcon() {
+  return <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true" {...line}><path d="M5.5 5.5l9 9M14.5 5.5l-9 9" /></svg>;
+}
+
+function PlayIcon({ on }) {
+  return (
+    <svg className="rm-swap" key={on ? "stop" : "play"} width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" fill="currentColor" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round">
+      {on ? <rect x="3.5" y="3.5" width="7" height="7" rx="0.6" /> : <path d="M4.6 3.2v7.6L11 7Z" />}
+    </svg>
+  );
+}
+
 const savedWhere = {
   guest: "Saved in this browser. Sign in to keep them on your account.",
   loading: "Checking your account…",
@@ -65,7 +80,7 @@ function Tasks({ tasks, ops, sync, retry }) {
           {tasks.current === task.id ? "Timing this" : "Time this"}
         </button>
       )}
-      <button type="button" className="rm-icon" aria-label={`Delete ${task.title}`} onClick={() => ops.removeTask(task.id)}>×</button>
+      <button type="button" className="rm-icon" aria-label={`Delete ${task.title}`} onClick={() => ops.removeTask(task.id)}><CloseIcon /></button>
       {tasks.notes.filter((note) => note.taskId === task.id).map((note) => (
         <p key={note.id} className="rm-note">{note.text}</p>
       ))}
@@ -105,7 +120,7 @@ function Tasks({ tasks, ops, sync, retry }) {
                   className="rm-icon"
                   aria-label="Delete note"
                   onClick={() => ops.removeNote(note.id)}
-                >×</button>
+                ><CloseIcon /></button>
               </li>
             ))}
           </ul>
@@ -190,7 +205,9 @@ function Progress({ log }) {
     <>
       <p className="rm-big">{stats.sessions} <span>{stats.sessions === 1 ? "session" : "sessions"} finished</span></p>
       <p className="rm-lead">Both plants grow a little with each finished focus session, up to twelve.</p>
-      <div className="rm-meter" role="img" aria-label={`Plant growth: ${grown} of 12`}><span style={{ width: `${(grown / 12) * 100}%` }} /></div>
+      <div className="rm-leaves" role="img" aria-label={`Plant growth: ${grown} of 12 leaves`}>
+        {Array.from({ length: 12 }, (_, index) => <span key={index} data-on={index < grown} />)}
+      </div>
       <p className="rm-lead">{minutesText(stats.totalMinutes)} of focus in total.</p>
     </>
   );
@@ -217,7 +234,7 @@ function Sounds({ room, setRoom, mix, setMix, audio, playing, play, stop }) {
           return (
             <li key={station.id}>
               <button type="button" className="rm-session" aria-pressed={on} onClick={() => (on ? stop() : play(index))}>
-                <span className="rm-play" aria-hidden="true">{on ? "■" : "▶"}</span>
+                <span className="rm-play" aria-hidden="true"><PlayIcon on={on} /></span>
                 <span><strong>{station.name}</strong><small>{station.note}</small></span>
               </button>
             </li>
@@ -353,7 +370,7 @@ function Studying({ studying, session, tone }) {
 
 function Menu({ act }) {
   const groups = [
-    ["Timer", [["Clock", "Start or pause the timer"], ["ClockButton", "Change timer mode"], ["Mug", "Take a break"], ["Chair", "Sit at the desk"], ["WindowBlind", "Focus mode"]]],
+    ["Timer", [["Clock", "Start or pause"], ["ClockButton", "Change mode"], ["Mug", "Take a break"], ["Chair", "Sit at the desk"], ["WindowBlind", "Focus mode"]]],
     ["Mood", [["Lamp", "Day and night"], ["Radio", "Sounds and music"], ["RadioKnobTune", "Next station"], ["Window", "Change the weather"], ["FairyLights", "Fairy lights"], ["Poster", "Room colours"]]],
     ["Your work", [["Notebook", "Tasks"], ["PencilCup", "Quick note"], ["Calendar", "Streak"], ["Shelf", "Past sessions"], ["Plant", "Progress"]]],
     ["Room", [["CabinetDrawer3", "Timer settings"], ["CabinetDrawer2", "Sound settings"], ["CabinetDrawer1", "Room settings"], ["CatBed", "Studying now"], ["Signpost", "Account"], ["FloorBooks", "About this room"], ["Rug", "Whole room view"], ["Tree", "Shake the tree"]]],

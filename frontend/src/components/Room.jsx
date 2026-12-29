@@ -3,7 +3,7 @@ import { Mark } from "./SiteChrome.jsx";
 import { useAmbient } from "../lib/ambient.js";
 import { defaultPreferences, requestPreferences } from "../lib/preferences.js";
 import { readStorage, writeStorage } from "../lib/storage.js";
-import Panel, { panelTitles } from "../room/Panels.jsx";
+import Panel, { CloseIcon, panelTitles } from "../room/Panels.jsx";
 import { fairyModes, next, phases, stations, themes, weathers } from "../room/data.js";
 import { startScene } from "../room/scene.js";
 import { useRoomData, useStudying } from "../room/useRoomData.js";
@@ -326,7 +326,7 @@ export default function Room({ session, ready, accountName, signingOut, onSignOu
           aria-label="Night lighting"
           title={room.night ? "Switch to day" : "Switch to night"}
         >
-          <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" aria-hidden="true">
+          <svg className="rm-swap" key={room.night ? "moon" : "sun"} width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" aria-hidden="true">
             {room.night ? (
               <path d="M16.5 11.6A7 7 0 0 1 8.4 3.5a7 7 0 1 0 8.1 8.1Z" strokeLinejoin="round" />
             ) : (
@@ -349,7 +349,7 @@ export default function Room({ session, ready, accountName, signingOut, onSignOu
         <aside className="rm-panel" aria-labelledby="rm-panel-title">
           <header>
             <h2 id="rm-panel-title" ref={panelRef} tabIndex={-1}>{panelTitles[panel]}</h2>
-            <button className="rm-icon" type="button" aria-label="Close" onClick={() => setPanel(null)}>×</button>
+            <button className="rm-icon" type="button" aria-label="Close" onClick={() => setPanel(null)}><CloseIcon /></button>
           </header>
           <div className="rm-panel-body">
             <Panel panel={panel} ctx={context} />
@@ -388,9 +388,9 @@ export default function Room({ session, ready, accountName, signingOut, onSignOu
         <div className="rm-timer" data-tone={tone}>
           <button className="rm-mode" type="button" onClick={() => act("ClockButton")} title="Change mode">{phases[timer.phase]}</button>
           <span className="rm-time" role="timer" aria-label={`${phases[timer.phase]}, ${timer.clock} left`}>{timer.clock.split(":")[0]}<i>:</i>{timer.clock.split(":")[1]}</span>
-          <button className="rm-go" type="button" onClick={() => timer.toggle()}>{action}</button>
+          <button className="rm-go" type="button" onClick={() => timer.toggle()}><span className="rm-swap" key={action}>{action}</span></button>
           <button className="rm-reset" type="button" onClick={() => timer.reset()} aria-label="Reset timer" title="Reset">
-            <svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
               <path d="M4 10a6 6 0 1 0 2-4.5M4 3.5v3.2h3.2" />
             </svg>
           </button>

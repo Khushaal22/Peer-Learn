@@ -1,11 +1,11 @@
 /* Sign in and sign up: the room's still picture beside the form */
 .au {
   --ink: #3a3350;
-  --muted: #6c6485;
+  --muted: #4d4668;
   --line: rgba(58, 51, 80, 0.16);
   --card: #fffdfa;
   --field: #fff;
-  --page: #cfcbea;
+  --page: #d0cbeb; /* the exact backdrop of the room picture, so it needs no edge blending */
   --button: #2f2947;
   --on-button: #fff;
   --error: #a3324f;
@@ -18,7 +18,12 @@
   background: var(--page);
   color: var(--ink);
   font: 16px/1.5 "Schibsted Grotesk", system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
 }
+
+.au ::selection { background: #cfc3f5; color: #2a2350; }
+.au[data-night="true"] ::selection { background: #6f62b8; color: #fff; }
+.au p { text-wrap: pretty; }
 
 .au[data-night="true"] {
   --ink: #f1edff;
@@ -26,7 +31,7 @@
   --line: rgba(241, 237, 255, 0.18);
   --card: #25204a;
   --field: #1c1840;
-  --page: #2a2552;
+  --page: #2b2552;
   --button: #f1edff;
   --on-button: #2a2350;
   --error: #ffb1c4;
@@ -62,21 +67,21 @@
   margin-inline: auto;
 }
 
-/* The render's backdrop is the page colour; the mask hides the seam. */
+/* The picture's backdrop is the page colour. Only its bottom edge, where the island is cropped, fades out. */
 .au-art {
   display: block;
   width: 100%;
   height: auto;
-  -webkit-mask-image: radial-gradient(closest-side, #000 88%, transparent 100%);
-  mask-image: radial-gradient(closest-side, #000 88%, transparent 100%);
+  -webkit-mask-image: linear-gradient(#000 88%, transparent);
+  mask-image: linear-gradient(#000 88%, transparent);
 }
 
 .au-card {
   padding: clamp(22px, 4vw, 32px);
   border: 1px solid var(--line);
-  border-radius: 20px;
+  border-radius: 16px;
   background: var(--card);
-  box-shadow: 0 18px 50px rgba(42, 35, 80, 0.16);
+  box-shadow: 0 1px 0 rgba(42, 35, 80, 0.06), 0 24px 48px -22px rgba(42, 35, 80, 0.5);
 }
 
 .au-card h1 {
@@ -103,7 +108,7 @@
   display: grid;
   gap: 6px;
   font-size: 14px;
-  font-weight: 600;
+  font-weight: 500;
 }
 
 .au-form input {
@@ -117,6 +122,7 @@
   font: inherit;
   font-size: 16px; /* 16px stops iOS zooming into the field */
   font-weight: 400;
+  caret-color: var(--ink);
 }
 
 .au-form input:focus-visible,
@@ -130,7 +136,7 @@
   min-height: 48px;
   margin-top: 4px;
   border: 0;
-  border-radius: 12px;
+  border-radius: 10px;
   background: var(--button);
   color: var(--on-button);
   font: inherit;
@@ -161,6 +167,7 @@
 .au-help a {
   color: var(--ink);
   font-weight: 600;
+  text-decoration-thickness: 1px;
   text-underline-offset: 0.2em;
 }
 
