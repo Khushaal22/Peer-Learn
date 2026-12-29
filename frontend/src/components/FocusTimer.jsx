@@ -269,7 +269,7 @@ export default function FocusTimer({
         </div>
 
         <div className="countdown" role="timer">
-          {clock}
+          {minutesText}<span className="countdown-colon">:</span>{secondsText}
         </div>
 
         {finished && !pending && <p role="status">{phases[phase]} complete.</p>}

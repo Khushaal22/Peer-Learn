@@ -113,7 +113,7 @@ export function WorkspaceHistory({ study }) {
           onChange={(event) => { setDate(event.target.value); setLimit(20); }} /></label>
         <label>Outcome<select value={outcome}
           onChange={(event) => { setOutcome(event.target.value); setLimit(20); }}>
-          <option value="">All outcomes</option><option value="done">Done</option>
+          <option value="">All outcomes</option><option value="done">Done</option><option value="focus">Focus session</option>
           <option value="carry_forward">Carried forward</option>
         </select></label>
       </div>
@@ -128,7 +128,7 @@ export function WorkspaceHistory({ study }) {
             <strong>{row.title}</strong>
             {row.subject && <span> · {row.subject}</span>}
             <time dateTime={row.finished_at}>{new Date(row.finished_at).toLocaleString()}</time>
-            <p>{row.outcome === "done" ? "Done" : "Carried forward"} · Focus {duration(row.focus_ms)} · Break {duration(row.break_ms)}</p>
+            <p>{row.outcome === "done" ? "Done" : row.outcome === "focus" ? "Focus session" : "Carried forward"} · Focus {duration(row.focus_ms)} · Break {duration(row.break_ms)}</p>
             {row.resume_note && <p>Resume note: {row.resume_note}</p>}
           </li>
         ))}

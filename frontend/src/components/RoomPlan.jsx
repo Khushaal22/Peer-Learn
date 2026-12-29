@@ -148,8 +148,8 @@ export default function RoomPlan({ roomId, session, children }) {
     }
   }
 
-  if (!plan) return <main className="sr-shell"><p role="status">{syncError || "Opening room…"}</p>
-    <button onClick={exitRoom}>Back to rooms</button></main>;
+  if (!plan) return <main className="au"><div className="au-wait"><p role="status">{syncError || "Opening room…"}</p>
+    <button className="au-submit au-submit-inline" type="button" onClick={exitRoom}>Back to rooms</button></div></main>;
   return children({ plan, owner, busy, send, feedback, syncError, dismiss: () => setFeedback("") });
 }
 

@@ -6,6 +6,25 @@ export const sounds = {
   cafe: "Café", noise: "White noise", fire: "Fireplace", lofi: "Lo-fi",
 };
 
+// Built-in background scenes, keyed by the file name in /public/scenes.
+export const catalog = {
+  mountains: "Mountain Sunset",
+  anime: "Mount Fuji at Dusk",
+  city: "Anime Study Vibe",
+  cozy: "Forest Workspace",
+  rainy: "Lakeside Study",
+  library: "Kashi",
+  nature: "Twilight Drive",
+};
+
+// Order the homepage and guest room show the built-in scenes in.
+export const sceneList = ["cozy", "rainy", "mountains", "anime", "city", "library", "nature"]
+  .filter((id) => catalog[id])
+  .map((id) => ({ id, name: catalog[id] }));
+
+// The guest room opens on the scene last picked on the homepage or in the room.
+export const guestSceneKey = "studyroom:guest:scene";
+
 export const defaults = {
   background: "mountains", brightness: 1, overlay: 0.22, blur: 0, opacity: 0.86,
   reducedMotion: false, quote: 0, master: 0.65, muted: false,

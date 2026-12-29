@@ -19,4 +19,13 @@ function createUserClient(token) {
   });
 }
 
-module.exports = { createUserClient };
+// For the few things a guest may read. It carries no user, so it is shared.
+let anonClient;
+function createAnonClient() {
+  anonClient ??= createClient(url, publishableKey, {
+    auth: { autoRefreshToken: false, persistSession: false },
+  });
+  return anonClient;
+}
+
+module.exports = { createUserClient, createAnonClient };

@@ -3,17 +3,9 @@ import VantaBackground from "./VantaBackground.jsx";
 import { useEffect, useState } from "react";
 import { animate } from "../lib/gsap.js";
 import { supabase } from "../lib/supabase.js";
-import { defaults, sounds } from "../lib/workspace.js";
+import { catalog, defaults, sounds } from "../lib/workspace.js";
 
-export const catalog = {
-  mountains: "Mountain Sunset",
-  anime: "Mount Fuji at Dusk",
-  city: "Anime Study Vibe",
-  cozy: "Forest Workspace",
-  rainy: "Lakeside Study",
-  library: "Kashi",
-  nature: "Twilight Drive",
-};
+export { catalog };
 const sceneId = (id) => Object.hasOwn(catalog, id) ? id : defaults.background;
 const formats = {
   "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp",
