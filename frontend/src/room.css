@@ -500,7 +500,8 @@ span.rm-note { flex: 1; margin: 0; padding: 10px 0; }
 
 .rm-session[aria-pressed="true"] { background: var(--panel-soft); }
 .rm-session strong, .rm-session small { display: block; }
-.rm-session small, .rm-toggle-row small { color: var(--panel-muted); font-size: var(--t-meta); font-variant-numeric: tabular-nums; }
+.rm-session small, .rm-toggle-row small { color: var(--panel-muted); font-size: var(--t-meta); }
+.rm-session small { font-variant-numeric: tabular-nums; } /* not on sentences: this font's tabular full stop is as wide as a digit */
 .rm-spine { flex: none; width: 10px; height: 36px; border-radius: 3px; background: #e58f8f; }
 .rm-spine[data-book="2"] { background: #8fb6e0; }
 .rm-spine[data-book="3"] { background: #f4cf73; }
@@ -618,6 +619,9 @@ span.rm-note { flex: 1; margin: 0; padding: 10px 0; }
   .rm-timer .rm-go { min-width: 80px; padding: 0 12px; }
   .rm-time { font-size: 24px; padding: 0 4px; }
   .rm-brand { font-size: 0; gap: 0; } /* the mark alone leaves room for Menu, the light switch and Sign in */
+  .rm-wide { display: none; } /* Study together is in the menu on phones */
+  .rm-here { max-width: 42vw; }
+  .rm-listen { top: 70px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -700,6 +704,81 @@ span.rm-note { flex: 1; margin: 0; padding: 10px 0; }
 
 .rm-row-gap {
   margin-top: 14px;
+}
+
+/* ----- studying together ----- */
+/* the room you are in, and how many are in it */
+.rm-here { gap: 8px; max-width: min(34vw, 280px); }
+.rm-here span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rm-here b {
+  flex: none;
+  min-width: 22px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: #3f7235;
+  color: #fff;
+  font-size: var(--t-meta);
+  font-weight: 600;
+  line-height: 22px;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+.rm[data-night="true"] .rm-here b { background: #a8d39c; color: #1c2b18; }
+
+.rm-listen { position: absolute; z-index: 2; top: 76px; left: 50%; transform: translateX(-50%); white-space: nowrap; }
+.rm-listen:active:not(:disabled) { transform: translateX(-50%) scale(0.97); }
+
+.rm-mode[data-fixed="true"] { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; }
+
+.rm-dot[data-status="paused"], .rm-dot[data-status="idle"], .rm-dot[data-status="here"] { background: var(--panel-muted); }
+
+.rm-seat { align-items: flex-start; padding: 11px 0; }
+.rm-seat .rm-dot { margin-top: 7px; }
+.rm-seat-who { flex: 1; min-width: 0; }
+.rm-seat-who strong, .rm-seat-who small { display: block; }
+.rm-seat-who strong i { color: var(--panel-muted); font-style: normal; font-weight: 400; }
+.rm-seat-who small { overflow-wrap: anywhere; }
+.rm-seat > small { flex: none; padding-top: 2px; }
+
+.rm-rooms a {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 48px;
+  margin-inline: -8px;
+  padding: 0 8px;
+  border-radius: var(--r-control);
+  color: inherit;
+  text-decoration: none;
+  transition: transform 160ms var(--ease-out), background-color 150ms ease;
+}
+.rm-rooms a:active { transform: scale(0.985); }
+.rm-rooms a[aria-current="page"] { background: var(--panel-soft); }
+.rm-rooms strong { min-width: 0; overflow: hidden; font-weight: 500; text-overflow: ellipsis; white-space: nowrap; }
+.rm-rooms small { flex: none; color: var(--panel-muted); font-size: var(--t-meta); }
+
+/* a button that reads as part of a sentence */
+.rm-text {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+  cursor: pointer;
+}
+
+.rm-chip-say { min-height: 40px; padding: 0 14px; font-size: var(--t-small); }
+.rm-chip:disabled { opacity: 0.5; cursor: default; }
+.rm-input-link { font-size: var(--t-small); text-overflow: ellipsis; }
+.rm-button-danger, .rm[data-night="true"] .rm-button-danger { background: #a3352b; color: #fff; }
+form + form { margin-top: 0; }
+
+@media (hover: hover) and (pointer: fine) {
+  .rm-rooms a:hover { background: var(--panel-soft); }
 }
 
 /* ----- reading and browser details ----- */

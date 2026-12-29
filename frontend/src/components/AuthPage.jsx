@@ -25,7 +25,7 @@ function describeAuthError(error) {
   }
 }
 
-export default function AuthPage({ signingUp, alternateHref, waiting = false }) {
+export default function AuthPage({ signingUp, alternateHref, waiting = false, invited = false }) {
   const title = useRef(null);
   const [busy, setBusy] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
@@ -115,9 +115,11 @@ export default function AuthPage({ signingUp, alternateHref, waiting = false }) 
               {signingUp ? "Create your account" : "Welcome back"}
             </h1>
             <p className="au-lead">
-              {signingUp
-                ? "Your tasks, streak and room settings follow you to any browser."
-                : "Sign in to pick up your tasks and streak where you left them."}
+              {invited
+                ? `You were invited to a study room. ${signingUp ? "Create an account" : "Sign in"} and you go straight in.`
+                : signingUp
+                  ? "Your tasks, streak and room settings follow you to any browser."
+                  : "Sign in to pick up your tasks and streak where you left them."}
             </p>
 
             <form className="au-form" onSubmit={submit} noValidate={false}>

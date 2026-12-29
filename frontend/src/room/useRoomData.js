@@ -68,7 +68,8 @@ function saveLocal(uid, data) {
 async function request(token, path, { method = "GET", body, signal } = {}) {
   const response = await fetch(`/api/room${path}`, {
     method,
-    signal,
+    // a request that never answers must not hold up everything queued behind it
+    signal: signal ?? AbortSignal.timeout?.(20_000),
     headers: {
       ...(token ? { Authorization: `Bearer ${token}` } : {}),
       ...(body === undefined ? {} : { "Content-Type": "application/json" }),
@@ -206,7 +207,14 @@ export function useRoomData(session, say) {
   function flush() {
     if (!live.current.uid) return Promise.resolve();
     flushing.current ??= (async () => {
+      // Yield once. With nothing to send, the rest would otherwise finish before the
+      // line above stores this promise, and a finished run would look busy for good.
+      await null;
       const id = live.current.uid;
+      if (!id) { // signed out while this waited its turn
+        flushing.current = null;
+        return;
+      }
       window.clearTimeout(retry.current);
       try {
         let refetch = live.current.loaded !== id;

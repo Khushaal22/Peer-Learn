@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { sounds as soundNames } from "../lib/workspace.js";
 import { minutesText, monthGrid, phases, stations, studyStats, themes, weathers } from "./data.js";
+import { StudyTogether, ThisRoom } from "./Together.jsx";
 import { limits } from "./useRoomData.js";
 
 export const panelTitles = {
@@ -15,6 +16,8 @@ export const panelTitles = {
   "settings-sound": "Sound settings",
   "settings-room": "Room settings",
   studying: "Studying now",
+  together: "Study together",
+  group: "This room",
   about: "About this room",
   account: "Account",
 };
@@ -317,7 +320,7 @@ function Toggle({ label, hint, checked, onChange }) {
   );
 }
 
-function Studying({ studying, session, tone }) {
+function Studying({ studying, session, tone, open }) {
   const { count, people, known } = studying;
   const you = tone === "focus";
   const others = Math.max(0, count - (you ? 1 : 0));
@@ -357,7 +360,7 @@ function Studying({ studying, session, tone }) {
             <p className="rm-empty">Nobody from your group rooms has a clock running.</p>
           )}
           <div className="rm-row rm-row-gap">
-            <a className="rm-button rm-button-quiet" href="#solo-room?view=rooms">Open group rooms</a>
+            <button className="rm-button rm-button-quiet" type="button" onClick={() => open("together")}>Study together</button>
           </div>
           <p className="rm-fine">People you share a group room with see your name here while your clock runs. Everyone else only adds to the count.</p>
         </>
@@ -368,9 +371,12 @@ function Studying({ studying, session, tone }) {
   );
 }
 
-function Menu({ act }) {
+function Menu({ act, group, open }) {
   const groups = [
-    ["Timer", [["Clock", "Start or pause"], ["ClockButton", "Change mode"], ["Mug", "Take a break"], ["Chair", "Sit at the desk"], ["WindowBlind", "Focus mode"]]],
+    ["Timer", group.on
+      ? [...(group.isOwner ? [["Clock", "Start or pause for everyone"], ["ClockButton", "Change the length"]] : []), ["Mug", group.onBreak ? "Back from the break" : "Take a break"], ["Chair", "Sit at the desk"], ["WindowBlind", "Focus mode"]]
+      : [["Clock", "Start or pause"], ["ClockButton", "Change mode"], ["Mug", "Take a break"], ["Chair", "Sit at the desk"], ["WindowBlind", "Focus mode"]]],
+    ["Together", group.on ? [["panel:group", "This room and who is here"], ["panel:together", "Other rooms"]] : [["panel:together", "Study together"]]],
     ["Mood", [["Lamp", "Day and night"], ["Radio", "Sounds and music"], ["RadioKnobTune", "Next station"], ["Window", "Change the weather"], ["FairyLights", "Fairy lights"], ["Poster", "Room colours"]]],
     ["Your work", [["Notebook", "Tasks"], ["PencilCup", "Quick note"], ["Calendar", "Streak"], ["Shelf", "Past sessions"], ["Plant", "Progress"]]],
     ["Room", [["CabinetDrawer3", "Timer settings"], ["CabinetDrawer2", "Sound settings"], ["CabinetDrawer1", "Room settings"], ["CatBed", "Studying now"], ["Signpost", "Account"], ["FloorBooks", "About this room"], ["Rug", "Whole room view"], ["Tree", "Shake the tree"]]],
@@ -380,7 +386,7 @@ function Menu({ act }) {
       <h3 className="rm-sub">{title}</h3>
       <ul className="rm-menu">
         {items.map(([name, text]) => (
-          <li key={name}><button type="button" onClick={() => act(name)}>{text}</button></li>
+          <li key={name}><button type="button" onClick={() => (name.startsWith("panel:") ? open(name.slice(6)) : act(name))}>{text}</button></li>
         ))}
       </ul>
     </section>
@@ -390,7 +396,9 @@ function Menu({ act }) {
 export default function Panel({ panel, ctx }) {
   const { room, setRoom, preferences, savePreferences, session, accountName, signingOut, onSignOut, toast } = ctx;
   switch (panel) {
-    case "menu": return <Menu act={ctx.act} />;
+    case "menu": return <Menu act={ctx.act} group={ctx.group} open={ctx.openPanel} />;
+    case "together": return <StudyTogether session={session} group={ctx.group} />;
+    case "group": return <ThisRoom group={ctx.group} session={session} toast={toast} />;
     case "tasks": return <Tasks tasks={ctx.tasks} ops={ctx.ops} sync={ctx.sync} retry={ctx.retrySync} />;
     case "note": return <Note tasks={ctx.tasks} ops={ctx.ops} done={toast} />;
     case "streak": return <Streak log={ctx.log} />;
@@ -417,7 +425,7 @@ export default function Panel({ panel, ctx }) {
           <p className="rm-fine">Now: {themes[room.theme].name} colours, {weathers[room.weather].toLowerCase()}. Click the poster or the window to change them.</p>
         </>
       );
-    case "studying": return <Studying studying={ctx.studying} session={session} tone={ctx.tone} />;
+    case "studying": return <Studying studying={ctx.studying} session={session} tone={ctx.tone} open={ctx.openPanel} />;
     case "about":
       return (
         <>

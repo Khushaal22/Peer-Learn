@@ -2,6 +2,7 @@ import { lazy, Suspense, useEffect, useState } from "react";
 import AuthPage from "./components/AuthPage.jsx";
 import "./app.css";
 import "./solo.css";
+import { requestRoom } from "./lib/rooms.js";
 import { supabase } from "./lib/supabase.js";
 import "./dashboard.css";
 import "./auth.css";
@@ -23,6 +24,63 @@ function readRoute() {
   return { page, returnToSolo, workspace: new URLSearchParams(query).get("view") };
 }
 
+// A shared room, or an invite to one. Both need an account, so the link is
+// kept while the visitor signs in or signs up.
+const groupPattern = /^room\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/i;
+const joinPattern = /^join\/([a-f0-9]{20})$/i;
+const afterSignInKey = "studyroom:after-sign-in";
+
+function keepForAfterSignIn(hash) {
+  try {
+    window.sessionStorage.setItem(afterSignInKey, hash);
+  } catch { /* without storage the visitor lands in their own room and can open the link again */ }
+}
+
+function hasInvite() {
+  try {
+    return joinPattern.test(window.sessionStorage.getItem(afterSignInKey)?.slice(1) ?? "");
+  } catch {
+    return false;
+  }
+}
+
+function takeAfterSignIn() {
+  try {
+    const hash = window.sessionStorage.getItem(afterSignInKey);
+    window.sessionStorage.removeItem(afterSignInKey);
+    const page = hash?.slice(1) ?? "";
+    return groupPattern.test(page) || joinPattern.test(page) ? hash : null;
+  } catch {
+    return null;
+  }
+}
+
+function JoinRoom({ session, code, onJoined }) {
+  const [problem, setProblem] = useState("");
+  useEffect(() => {
+    let stopped = false;
+    requestRoom(session, "/join", { method: "POST", body: { code } })
+      .then((answer) => {
+        if (!stopped) onJoined(answer.room_id);
+      })
+      .catch((error) => {
+        if (!stopped) setProblem(error.status === 404 || error.status === 409 ? error.message : "The room could not be reached. Check your connection and try the link again.");
+      });
+    return () => {
+      stopped = true;
+    };
+  }, [code]);
+
+  return (
+    <main className="au">
+      <div className="au-wait" role={problem ? "alert" : "status"}>
+        <p>{problem || "Joining the room…"}</p>
+        {problem && <p className="au-help"><a href="#home">Go to your own room</a></p>}
+      </div>
+    </main>
+  );
+}
+
 function replaceRoute(hash) {
   window.history.replaceState(window.history.state, "", hash);
   return readRoute();
@@ -41,6 +99,8 @@ export default function App() {
   const [signOutError, setSignOutError] = useState("");
   const inSolo = route.page === "solo-room";
   const inAuth = route.page === "sign-in" || route.page === "sign-up";
+  const groupId = groupPattern.exec(route.page ?? "")?.[1].toLowerCase() ?? null;
+  const joinCode = joinPattern.exec(route.page ?? "")?.[1].toLowerCase() ?? null;
 
   useEffect(() => {
     function handleNavigation() {
@@ -67,10 +127,13 @@ export default function App() {
 
     if (inSolo && !session) {
       setRoute(replaceRoute(authRoute("sign-in", true)));
+    } else if ((groupId || joinCode) && !session) {
+      keepForAfterSignIn(window.location.hash);
+      setRoute(replaceRoute(authRoute("sign-in")));
     } else if (inAuth && session) {
-      setRoute(replaceRoute(route.returnToSolo ? soloRoute : homeRoute));
+      setRoute(replaceRoute(route.returnToSolo ? soloRoute : takeAfterSignIn() ?? homeRoute));
     }
-  }, [ready, signingOut, inSolo, inAuth, session, route.returnToSolo]);
+  }, [ready, signingOut, inSolo, inAuth, session, route.returnToSolo, groupId, joinCode]);
 
   async function signOut() {
     if (!supabase || signingOut) return;
@@ -113,10 +176,16 @@ export default function App() {
       <AuthPage
         key={route.page}
         waiting={!ready || Boolean(session) || inSolo}
+        invited={hasInvite()}
         signingUp={signingUp}
         alternateHref={authRoute(signingUp ? "sign-in" : "sign-up", route.returnToSolo)}
       />
     );
+  }
+
+  if (joinCode) {
+    if (!session) return <main className="au" role="status"><p className="au-wait">Checking your session…</p></main>;
+    return <JoinRoom key={joinCode} session={session} code={joinCode} onJoined={(id) => setRoute(replaceRoute(`#room/${id}`))} />;
   }
 
   // Everything else, including old links such as #guest-room, opens the room.
@@ -127,6 +196,7 @@ export default function App() {
         <Room
           session={session}
           ready={ready}
+          groupId={session ? groupId : null}
           accountName={session ? getAccountName(session.user) : ""}
           signingOut={signingOut}
           onSignOut={signOut}

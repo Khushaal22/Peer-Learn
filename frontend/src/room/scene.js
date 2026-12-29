@@ -89,26 +89,68 @@ const inkFragmentShader = `
 const font = '"Schibsted Grotesk", system-ui, sans-serif';
 const statusDots = { focus: "#4f9a57", break: "#e08a3c", paused: "#9a8f86", idle: "#9a8f86" };
 
-function drawSign(ctx, w, h, { name, status, tone }) {
+function clip(ctx, text, width) {
+  let fitted = text;
+  while (fitted.length > 1 && ctx.measureText(fitted).width > width) fitted = `${fitted.slice(0, -2).trimEnd()}…`;
+  return fitted;
+}
+
+// Name and status; a third, smaller line when the person shows the task they are timing.
+function drawSign(ctx, w, h, { name, status, tone, task }) {
   ctx.clearRect(0, 0, w, h);
   ctx.textAlign = "left";
   ctx.fillStyle = "#fff";
-  let size = 128;
-  let text = name;
+  const rows = task
+    ? { name: [116, 68, 128], status: [68, 228], dot: [30, 205, 21], task: [58, 340] }
+    : { name: [128, 76, 178], status: [88, 322], dot: [34, 292, 26] };
+  let size = rows.name[0];
   ctx.font = `700 ${size}px ${font}`;
-  while (size > 76 && ctx.measureText(text).width > w - 16) {
+  while (size > rows.name[1] && ctx.measureText(name).width > w - 16) {
     size -= 4;
     ctx.font = `700 ${size}px ${font}`;
   }
-  while (text.length > 1 && ctx.measureText(text).width > w - 16) text = `${text.slice(0, -2).trimEnd()}…`;
-  ctx.fillText(text, 8, 178);
-  ctx.font = `600 88px ${font}`;
-  ctx.fillText(status, 78, 322);
-  ctx.fillStyle = statusDots[tone];
+  ctx.fillText(clip(ctx, name, w - 16), 8, rows.name[2]);
+  ctx.font = `600 ${rows.status[0]}px ${font}`;
+  ctx.fillText(status, rows.dot[0] * 2 + 10, rows.status[1]);
+  if (task) {
+    ctx.globalAlpha = 0.82;
+    ctx.font = `500 ${rows.task[0]}px ${font}`;
+    ctx.fillText(clip(ctx, task, w - 16), 8, rows.task[1]);
+    ctx.globalAlpha = 1;
+  }
+  ctx.fillStyle = statusDots[tone] ?? statusDots.idle;
   ctx.beginPath();
-  ctx.arc(34, 292, 26, 0, Math.PI * 2);
+  ctx.arc(rows.dot[0], rows.dot[1], rows.dot[2], 0, Math.PI * 2);
   ctx.fill();
 }
+
+// A short speech bubble for a reaction: paper, ink, and a tail pointing down at the sign.
+function drawBubble(ctx, w, h, text) {
+  ctx.clearRect(0, 0, w, h);
+  ctx.font = `700 76px ${font}`;
+  ctx.textAlign = "center";
+  const body = h - 34;
+  const width = Math.min(w - 8, Math.max(190, ctx.measureText(text).width + 92));
+  const left = (w - width) / 2;
+  ctx.fillStyle = "#fffaf0";
+  ctx.beginPath();
+  ctx.roundRect(left, 4, width, body - 4, 44);
+  ctx.moveTo(w / 2 - 26, body - 2);
+  ctx.lineTo(w / 2, h - 4);
+  ctx.lineTo(w / 2 + 26, body - 2);
+  ctx.fill();
+  ctx.fillStyle = "#2d2542";
+  ctx.fillText(text, w / 2, body / 2 + 29);
+}
+
+// Where other people's signposts stand, nearest the path first: [x, z, turn] on the island's rim.
+// Six fit without one board hiding another from the opening view.
+const MATE_SPOTS = [
+  [1.45, 2.3, -0.06], [2.88, -0.2, 0.08], [0.2, 2.46, 0.05], [-1.05, 2.5, -0.09], [2.45, -1.75, 0.04], [-2.15, 1.95, 0.1],
+];
+const MATE_SCALE = 0.8;
+const GROUND = -0.6; // the island's grass
+const BUBBLE_MS = 4600;
 
 function drawClock(ctx, w, h, { time, mode }) {
   ctx.clearRect(0, 0, w, h);
@@ -234,6 +276,7 @@ export function startScene({ canvas, frame, label, reducedMotion, onAct, onVolum
   let pointer = null; // last pointer position awaiting a hit test
   let down = null;
   let knobDrag = null;
+  let shownLabel = "";
   let tween = null; // camera move in progress
   let last = performance.now();
   let raf = 0;
@@ -276,7 +319,159 @@ export function startScene({ canvas, frame, label, reducedMotion, onAct, onVolum
     if (state.disposed) return;
     sign.set();
     clock.set();
+    for (const mate of mates.values()) mate.sign.set();
   });
+
+  // ----- other people in the room -----
+  const mates = new Map(); // person id -> their signpost
+  const bubbles = new Set();
+  let wanted = []; // the people asked for; drawn once the model is in
+  const shadowGeometry = new THREE.CircleGeometry(0.34, 28).rotateX(-Math.PI / 2);
+  const shadowMaterial = new THREE.MeshBasicMaterial({ color: 0x2b3a1c, transparent: true, opacity: 0.16, depthWrite: false });
+  disposables.push(shadowGeometry, shadowMaterial);
+
+  function makeBubble(holder, height, size = 1) {
+    const c = document.createElement("canvas");
+    [c.width, c.height] = [640, 200];
+    const texture = new THREE.CanvasTexture(c);
+    const spriteMaterial = new THREE.SpriteMaterial({ map: texture, transparent: true, opacity: 0, depthTest: false });
+    const sprite = new THREE.Sprite(spriteMaterial);
+    sprite.center.set(0.5, 0); // grows up from its tail
+    sprite.position.set(0, height, 0);
+    sprite.renderOrder = 5;
+    sprite.visible = false;
+    holder.add(sprite);
+    const bubble = {
+      sprite, at: null, until: 0, shown: 0,
+      say(text, at) {
+        if (!text || at === bubble.at) return; // already said
+        bubble.at = at;
+        drawBubble(c.getContext("2d"), c.width, c.height, text);
+        texture.needsUpdate = true;
+        bubble.shown = performance.now();
+        bubble.until = bubble.shown + BUBBLE_MS;
+        sprite.visible = true;
+        bubbles.add(bubble);
+        state.dirty = true;
+      },
+      dispose() {
+        bubbles.delete(bubble);
+        holder.remove(sprite);
+        texture.dispose();
+        spriteMaterial.dispose();
+      },
+    };
+    return bubble;
+  }
+
+  function stepBubbles(now) {
+    for (const bubble of bubbles) {
+      const age = now - bubble.shown;
+      const left = bubble.until - now;
+      const k = state.calm ? (left > 0 ? 1 : 0) : Math.max(0, Math.min(1, age / 180, left / 220));
+      const e = 1 - (1 - k) ** 3;
+      bubble.sprite.material.opacity = e;
+      bubble.sprite.scale.set(1.28 * size * (0.92 + 0.08 * e), 0.4 * size * (0.92 + 0.08 * e), 1);
+      if (left <= 0) {
+        bubble.sprite.visible = false;
+        bubbles.delete(bubble);
+      }
+      state.dirty = true;
+    }
+  }
+
+  function addMate(id) {
+    const taken = new Set([...mates.values()].map((mate) => mate.spot));
+    const spot = MATE_SPOTS.findIndex((_, index) => !taken.has(index));
+    if (spot < 0 || !parts.signpost) return null;
+    const [x, z, turn] = MATE_SPOTS[spot];
+    const key = `Mate:${id}`;
+    const post = parts.signpost.clone(false); // same wood, same baked light
+    post.clear(); // this three.js copies a mesh's children even when told not to
+    post.name = key;
+    post.userData = { mate: key };
+    post.position.set(x, parts.signpost.position.y, z);
+    post.rotation.y += turn;
+    post.scale.setScalar(0.001);
+    parts.signpost.parent.add(post);
+    meshes.push(post);
+
+    const lettering = inkPlane([0.76, 0.42], [760, 420], "#4a3320", "#ffe6bd", drawSign);
+    lettering.texture.anisotropy = renderer.capabilities.getMaxAnisotropy();
+    if (parts.signAnchor) {
+      const anchor = parts.signAnchor.clone(false);
+      anchor.add(lettering.mesh);
+      post.add(anchor);
+    }
+    const shadow = new THREE.Mesh(shadowGeometry, shadowMaterial);
+    shadow.position.set(x + 0.1, GROUND + 0.008, z + 0.02);
+    shadow.scale.setScalar(0.001);
+    parts.signpost.parent.add(shadow);
+
+    const base = parts.signpost.scale.clone().multiplyScalar(MATE_SCALE);
+    const spring = {
+      name: key, label: "", object: post, scale: 1.08,
+      move: new THREE.Vector3(), openMove: new THREE.Vector3(), openScaleY: null, grows: false,
+      baseScale: base.clone().multiplyScalar(0.001), basePosition: post.position.clone(),
+      t: 0, velocity: 0, target: 0, o: 0, openVelocity: 0, openGoal: 0, stale: true,
+    };
+    springs.set(key, spring);
+    const mate = {
+      id, spot, post, shadow, spring, base, sign: lettering,
+      bubble: makeBubble(post, 1.72, 0.94 / MATE_SCALE), // nearly as large as your own, so it reads from across the island
+      grown: 0, growVelocity: 0, goal: 1,
+    };
+    mates.set(id, mate);
+    return mate;
+  }
+
+  function dropMate(mate) {
+    if (hovered === mate.spring) setHovered(null);
+    springs.delete(mate.spring.name);
+    meshes.splice(meshes.indexOf(mate.post), 1);
+    mate.bubble.dispose();
+    mate.post.parent?.remove(mate.post);
+    mate.shadow.parent?.remove(mate.shadow);
+    mate.sign.texture.dispose();
+    mate.sign.mesh.material.dispose();
+    mate.sign.mesh.geometry.dispose();
+    mates.delete(mate.id);
+    state.dirty = true;
+  }
+
+  // Signs rise out of the grass when someone sits down and sink back when they leave.
+  function stepMates(dt) {
+    for (const mate of mates.values()) {
+      if (mate.grown === mate.goal && mate.growVelocity === 0) continue;
+      if (state.calm) [mate.grown, mate.growVelocity] = [mate.goal, 0];
+      else [mate.grown, mate.growVelocity] = settle(mate.grown, mate.growVelocity, mate.goal, 170, 19, dt);
+      const size = Math.max(0.001, mate.grown);
+      mate.spring.baseScale.copy(mate.base).multiplyScalar(size);
+      mate.spring.stale = true;
+      mate.shadow.scale.setScalar(Math.max(0.001, Math.min(1, mate.grown)) * MATE_SCALE);
+      if (mate.goal === 0 && mate.grown === 0) dropMate(mate);
+      state.dirty = true;
+    }
+  }
+
+  function syncMates() {
+    if (!parts.signpost) return;
+    const ids = new Set(wanted.map((person) => person.id));
+    for (const mate of mates.values()) if (!ids.has(mate.id)) mate.goal = 0;
+    for (const person of wanted) {
+      const mate = mates.get(person.id) ?? addMate(person.id);
+      if (!mate) continue; // the rim is full; the panel lists everyone
+      mate.goal = 1;
+      mate.spring.label = `${person.name} · ${person.status}`;
+      const drawn = `${person.name}|${person.status}|${person.tone}|${person.task ?? ""}`;
+      if (drawn !== mate.drawn) {
+        mate.drawn = drawn;
+        mate.sign.set({ name: person.name, status: person.status, tone: person.tone, task: person.task });
+      }
+      if (person.said) mate.bubble.say(person.said.text, person.said.at);
+    }
+    state.dirty = true;
+  }
 
   // ----- weather -----
   const AREA = 4.6;
@@ -411,7 +606,7 @@ export function startScene({ canvas, frame, label, reducedMotion, onAct, onVolum
     const hit = raycaster.intersectObjects(meshes, false)[0];
     if (!hit) return null;
     const entry = objects[hit.object.name];
-    const name = entry?.as ?? (entry ? hit.object.name : null);
+    const name = hit.object.userData.mate ?? entry?.as ?? (entry ? hit.object.name : null);
     return name && springs.get(name);
   }
 
@@ -422,9 +617,11 @@ export function startScene({ canvas, frame, label, reducedMotion, onAct, onVolum
       if (hovered) hovered.target = 1;
       canvas.style.cursor = hovered ? "pointer" : "";
       label.textContent = hovered ? hovered.label : "";
+      shownLabel = label.textContent;
       label.dataset.show = hovered && state.labels ? "true" : "false";
       state.dirty = true;
     }
+    if (hovered && hovered.label !== shownLabel) label.textContent = shownLabel = hovered.label;
     if (hovered && at) {
       const x = Math.min(at.x + 14, frame.clientWidth - label.offsetWidth - 8); // stay inside the right edge
       label.style.transform = `translate(${x}px, ${at.y + 18}px)`;
@@ -540,6 +737,9 @@ export function startScene({ canvas, frame, label, reducedMotion, onAct, onVolum
       state.dirty = true;
     }
 
+    stepMates(dt);
+    if (bubbles.size) stepBubbles(now);
+
     // radio: knobs turn toward their setting, needle slides to the station
     if (parts.volumeKnob) {
       const goal = parts.volumeKnob.userData.rest + (state.volume - 0.5) * 4.4;
@@ -649,8 +849,15 @@ export function startScene({ canvas, frame, label, reducedMotion, onAct, onVolum
       const signAnchor = find("SignText");
       if (signAnchor) {
         sign.texture.anisotropy = renderer.capabilities.getMaxAnisotropy();
+        parts.signAnchor = signAnchor.clone(false); // kept bare, as the pattern for other people's signs
         signAnchor.add(sign.mesh); // not in `meshes`: clicks pass through to the sign
         sign.set();
+      }
+      parts.signpost = find("Signpost");
+      if (parts.signpost) {
+        parts.ownBubble = makeBubble(parts.signpost, 1.72);
+        if (parts.said) parts.ownBubble.say(parts.said.text, parts.said.at);
+        syncMates();
       }
       const screen = find("ClockScreen");
       if (screen) {
@@ -697,6 +904,16 @@ export function startScene({ canvas, frame, label, reducedMotion, onAct, onVolum
       state.dirty = true;
     },
     setSign: (content) => sign.set(content),
+    // Everyone else in a shared room: [{ id, name, status, tone, task, said: { text, at } }]
+    setPeople(people) {
+      wanted = people;
+      syncMates();
+    },
+    // A reaction of your own, over your own sign.
+    sayOwn(said) {
+      parts.said = said;
+      if (said) parts.ownBubble?.say(said.text, said.at);
+    },
     setClock: (content) => clock.set(content),
     setTint(rgb) {
       state.tint.setRGB(...rgb);
@@ -755,6 +972,8 @@ export function startScene({ canvas, frame, label, reducedMotion, onAct, onVolum
       canvas.removeEventListener("webglcontextlost", onContextLost);
       canvas.removeEventListener("webglcontextrestored", onContextRestored);
       controls.dispose();
+      for (const mate of [...mates.values()]) dropMate(mate);
+      parts.ownBubble?.dispose();
       for (const item of disposables) item.dispose();
       renderer.dispose();
     },

@@ -306,4 +306,96 @@ async function roomPlan(request, response) {
 router.get("/:roomId/plan", roomPlan);
 router.patch("/:roomId/plan", roomPlan);
 
+// ----- studying together in the 3D room -----
+const inviteCode = z.strictObject({
+    code: z.string().trim().toLowerCase().regex(/^[a-f0-9]{20}$/),
+});
+
+const checkin = z.strictObject({
+    status: z.enum(["here", "break"]).optional().default("here"),
+    task: z.string().trim().min(1).refine(
+        (value) => !value.includes("\0") && [...value].length <= 160,
+        "Use at most 160 characters and no null characters.",
+    ).nullable().optional().default(null),
+    reaction: z.enum(["wave", "nice", "break", "back"]).optional(),
+    leave: z.boolean().optional().default(false),
+});
+
+const mood = z.strictObject({
+    night: z.boolean().optional(),
+    weather: z.enum(["clear", "rain", "snow"]).optional(),
+    fairy: z.enum(["off", "on", "party"]).optional(),
+    station: z.number().int().min(0).max(3).nullable().optional(),
+}).refine((value) => Object.keys(value).length > 0, "Send at least one setting.");
+
+router.post("/join", async (request, response) => {
+    const result = inviteCode.safeParse(request.body);
+    if (!result.success) return invalidInput(response, result.error);
+
+    const { data, error } = await response.locals.supabase.rpc("join_study_room", { p_code: result.data.code });
+    if (error?.code === "P0002") return response.status(404).json({ error: "That invite link does not work any more." });
+    if (error?.code === "P0003") return response.status(409).json({ error: "That room is full." });
+    if (error) return response.status(500).json({ error: "Could not join the room." });
+    return response.json({ room_id: data });
+});
+
+async function roomInvite(request, response) {
+    const { supabase, roomId } = response.locals;
+    const { data, error } = await supabase.rpc("room_invite", {
+        p_room: roomId, p_rotate: request.method === "POST",
+    });
+    if (error?.code === "P0002") return roomNotFound(response);
+    if (error?.code === "42501") return ownerRequired(response);
+    if (error) return response.status(500).json({ error: "Could not load the invite link." });
+    return response.set("Cache-Control", "no-store").json({ code: data });
+}
+
+router.get("/:roomId/invite", roomInvite);
+router.post("/:roomId/invite", roomInvite); // a new link; the old one stops working
+
+async function sendTogether(response) {
+    const { supabase, roomId } = response.locals;
+    const [together, plan] = await Promise.all([
+        supabase.rpc("room_together", { p_room: roomId }),
+        supabase.rpc("room_plan", { p_room: roomId }),
+    ]);
+    if (plan.error?.code === "P0002" || (!together.error && !together.data)) return roomNotFound(response);
+    if (together.error || plan.error) return response.status(500).json({ error: "Could not sync room." });
+    const { revision, duration_minutes, remaining_ms, ends_at, server_time } = plan.data;
+    return response.set("Cache-Control", "no-store").json({
+        ...together.data,
+        plan: { revision, duration_minutes, remaining_ms, ends_at, server_time },
+    });
+}
+
+router.get("/:roomId/together", (_request, response) => sendTogether(response));
+
+router.post("/:roomId/together", async (request, response) => {
+    const result = checkin.safeParse(request.body ?? {});
+    if (!result.success) return invalidInput(response, result.error);
+
+    const { supabase, roomId } = response.locals;
+    const { status, task, reaction, leave } = result.data;
+    const { error } = await supabase.rpc("room_checkin", {
+        p_room: roomId, p_status: status, p_task: task, p_reaction: reaction ?? null, p_leave: leave,
+    });
+    if (error?.code === "42501") return roomNotFound(response);
+    if (error?.code === "23514") return response.status(400).json({ error: "Invalid status." });
+    if (error) return response.status(500).json({ error: "Could not sync room." });
+    if (leave) return response.status(204).end();
+    return sendTogether(response);
+});
+
+router.put("/:roomId/mood", async (request, response) => {
+    const result = mood.safeParse(request.body);
+    if (!result.success) return invalidInput(response, result.error);
+
+    const { supabase, roomId } = response.locals;
+    const { data, error } = await supabase.rpc("set_room_mood", { p_room: roomId, p_mood: result.data });
+    if (error?.code === "P0002") return roomNotFound(response);
+    if (error?.code === "23514") return response.status(400).json({ error: "Invalid room settings." });
+    if (error) return response.status(500).json({ error: "Could not sync room." });
+    return response.json(data);
+});
+
 module.exports = router;

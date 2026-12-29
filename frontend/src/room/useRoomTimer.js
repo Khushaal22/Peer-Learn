@@ -23,7 +23,7 @@ function loadTimer(storageKey) {
   };
 }
 
-function chime(audio) {
+export function chime(audio) {
   if (audio?.state !== "running") return;
   for (const [index, pitch] of [660, 880].entries()) {
     const tone = audio.createOscillator();
