@@ -1,0 +1,69 @@
+<!doctype html><html><head><meta charset="utf-8"><title>C · Scene picker</title><link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;700&amp;display=swap" rel="stylesheet"><style>body{margin:0}
+.c{width:1440px;background:#f6f7f4;color:#13201f;font-family:Sora,system-ui,sans-serif;font-size:17px;line-height:1.6}
+.c *{box-sizing:border-box}
+.c nav{display:flex;align-items:center;gap:36px;padding:26px 72px}
+.c .logo{display:flex;align-items:center;gap:10px;font-weight:700;font-size:21px}
+.c .mark{width:28px;height:28px;border-radius:8px;background:#0f5c63;position:relative}.c .mark::after{content:"";position:absolute;inset:7px 7px 13px;border-radius:3px;background:#ff7a59}
+.c nav a{color:#3d4b49;text-decoration:none;font-size:15px}
+.c .sp{flex:1}
+.c .btn{display:inline-flex;align-items:center;height:52px;padding:0 24px;border-radius:12px;font-weight:600;font-size:16px;text-decoration:none}
+.c .pri{background:#0f5c63;color:#fff}.c .sec{background:#fff;color:#13201f;border:1.5px solid #cfd6d3}
+.c .sm{height:42px;padding:0 18px;font-size:14px;border-radius:10px}
+.c .hero{display:grid;grid-template-columns:480px minmax(0,1fr);gap:56px;padding:40px 72px 0;align-items:start}
+.c h1{font-size:64px;line-height:1.04;letter-spacing:-.035em;margin:60px 0 24px;font-weight:700}
+.c .lead{font-size:19px;color:#3d4b49;margin:0 0 34px}
+.c .ctas{display:flex;gap:12px;flex-wrap:wrap}
+.c .note{margin-top:14px;font-size:14px;color:#5d6a67}
+.c .win{position:relative;height:600px;border-radius:28px;overflow:hidden;background:url(../../frontend/public/scenes/rainy.jpg) center/cover;box-shadow:0 30px 60px -20px rgba(15,40,40,.45)}
+.c .bar{position:absolute;left:0;right:0;top:0;display:flex;gap:8px;padding:16px 18px}
+.c .bar i{width:12px;height:12px;border-radius:50%;background:rgba(255,255,255,.35)}
+.c .tw{position:absolute;left:50%;top:50%;transform:translate(-50%,-55%);text-align:center;color:#fff}
+.c .tw .clock{font-size:120px;font-weight:600;letter-spacing:-.05em;line-height:1;font-variant-numeric:tabular-nums;text-shadow:0 4px 30px rgba(0,0,0,.4)}
+.c .tw .t{font-size:16px;margin-top:10px;text-shadow:0 2px 12px rgba(0,0,0,.8)}
+.c .tw .go{display:inline-flex;margin-top:22px;background:#ff7a59;color:#13201f;font-weight:700;border-radius:999px;padding:12px 26px;font-size:16px}
+.c .pick{display:flex;gap:10px;padding:16px 72px 0 608px}
+.c .th{flex:1;min-width:0}
+.c .th div{height:74px;border-radius:12px;background-size:cover;background-position:center;border:3px solid transparent}
+.c .th.on div{border-color:#ff7a59}
+.c .th span{display:block;font-size:13px;color:#3d4b49;margin-top:6px;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.c .th.on span{color:#13201f;font-weight:700}
+.c section{padding:110px 72px}
+.c h2{font-size:44px;line-height:1.08;letter-spacing:-.03em;margin:0 0 16px;font-weight:700}
+.c .sub{font-size:18px;color:#3d4b49;max-width:600px;margin:0}
+.c .feat{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0;margin-top:52px;border-top:1.5px solid #13201f}
+.c .fc{padding:30px 32px 0 0}.c .fc+.fc{padding-left:32px;border-left:1px solid #cfd6d3}
+.c .fc h3{font-size:24px;margin:0 0 10px;letter-spacing:-.02em}.c .fc p{margin:0;color:#3d4b49;font-size:16px}
+.c .ic{width:52px;height:52px;border-radius:14px;margin-bottom:22px;display:grid;place-items:center}
+.c .band{background:#0f5c63;color:#fff;padding:100px 72px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:72px;align-items:center}
+.c .band .sub{color:#cfe5e3}
+.c .rp{background:#fff;color:#13201f;border-radius:24px;padding:30px;box-shadow:0 30px 60px -24px rgba(0,0,0,.5)}
+.c .rp .top{display:flex;align-items:center;gap:14px}
+.c .rp .av{display:flex}.c .rp .av span{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font-size:12px;font-weight:700;color:#13201f;margin-left:-7px;border:2px solid #fff}
+.c .days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px;margin-top:22px}
+.c .days span{height:56px;border-radius:12px;background:#eef1ef;display:grid;place-items:center;font-size:14px;color:#5d6a67}
+.c .days .on{background:#0f5c63;color:#fff;font-weight:700}
+.c .stepsrow{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px;margin-top:48px}
+.c .st{background:#fff;border-radius:22px;padding:30px}
+.c .st h3{font-size:21px;margin:0 0 8px}.c .st p{margin:0;color:#3d4b49;font-size:16px}
+.c .stn{font-size:14px;font-weight:700;color:#ff7a59;margin-bottom:14px}
+.c .cta{margin:0 72px 80px;border-radius:28px;padding:64px 72px;background:#ff7a59;display:flex;align-items:center;gap:40px}
+.c .cta h2{margin:0;flex:1}
+.c footer{padding:36px 72px;display:flex;gap:28px;align-items:center;font-size:14px;color:#5d6a67;border-top:1px solid #dde3e0}
+.c footer a{color:#13201f;text-decoration:none}
+</style></head><body><div class="c">
+<nav><div class="logo"><span class="mark"></span>StudyRoom</div><a href="#">How it works</a><a href="#">Group rooms</a><a href="#">Scenes</a><span class="sp"></span><a href="#">Sign in</a><a class="btn pri sm" href="#">Start studying</a></nav>
+<div class="hero"><div><h1>Choose a window. Then get to work.</h1><p class="lead">StudyRoom gives you a calm scene, ambient sound and a focus timer in one tab, alone or with your study group.</p>
+<div class="ctas"><a class="btn pri" href="#">Start studying now</a><a class="btn sec" href="#">Open your Solo Room</a></div><div class="note">No account needed to start. Your settings stay in this browser.</div></div>
+<div class="win"><div class="bar"><i></i><i></i><i></i></div><div class="tw"><div class="clock">25:00</div><div class="t">Rainy night · rain and soft piano</div><span class="go">Start focus</span></div></div></div>
+<div class="pick"><div class="th"><div style="background-image:url(../../frontend/public/scenes/cozy.jpg)"></div><span>Forest window</span></div><div class="th on"><div style="background-image:url(../../frontend/public/scenes/rainy.jpg)"></div><span>Rainy night</span></div><div class="th"><div style="background-image:url(../../frontend/public/scenes/library.jpg)"></div><span>Riverside</span></div><div class="th"><div style="background-image:url(../../frontend/public/scenes/mountains.jpg)"></div><span>Mountains</span></div><div class="th"><div style="background-image:url(../../frontend/public/scenes/city.jpg)"></div><span>City</span></div><div class="th"><div style="background-image:url(../../frontend/public/scenes/nature.jpg)"></div><span>Nature</span></div><div class="th"><div style="background-image:url(../../frontend/public/scenes/anime.jpg)"></div><span>Anime</span></div><div class="th"><div style="background-image:url(../../frontend/public/scenes/minimal.jpg)"></div><span>Minimal</span></div></div>
+<section><h2>A desk that remembers.</h2><p class="sub">Sign up and the guest timer becomes your Solo Room, with your goals, scenes and history saved.</p>
+<div class="feat"><div class="fc"><div class="ic" style="background:#dbe9e7"><svg width="26" height="26" viewBox="0 0 26 26"><circle cx="13" cy="14" r="9" fill="none" stroke="#0f5c63" stroke-width="2.4"/><path d="M13 9v5l3 2" stroke="#0f5c63" stroke-width="2.4" fill="none" stroke-linecap="round"/></svg></div><h3>Solo Room</h3><p>Your own desk: a focus timer with breaks, a goal list the timer tracks, and a history of every session.</p></div><div class="fc"><div class="ic" style="background:#ffe2d9"><svg width="26" height="26" viewBox="0 0 26 26"><circle cx="9" cy="10" r="4" fill="#ff7a59"/><circle cx="18" cy="10" r="4" fill="#0f5c63"/><path d="M2 22c1-5 13-5 14 0M11 22c1-5 13-5 14 0" stroke="#13201f" stroke-width="2" fill="none"/></svg></div><h3>Group rooms</h3><p>A private room for your study group. One shared timer, one scene, a weekly schedule, and you can see who is in.</p></div><div class="fc"><div class="ic" style="background:#e4e7f7"><svg width="26" height="26" viewBox="0 0 26 26"><path d="M2 20l7-9 5 6 4-4 6 7z" fill="#0f5c63"/><circle cx="19" cy="7" r="3" fill="#ff7a59"/></svg></div><h3>Scenes and sounds</h3><p>Eight backgrounds from a rainy window to a mountain lake, an ambient sound mixer, or your own image or video.</p></div></div></section>
+<div class="band"><div><h2>Your group, on one clock.</h2><p class="sub">Create a private room, set the days you meet, and everyone who joins lands on the same timer and the same scene.</p></div>
+<div class="rp"><div class="top"><div style="flex:1"><div style="font-size:13px;color:#5d6a67">Private room</div><div style="font-size:22px;font-weight:700">Thursday biology group</div></div><div class="av"><span style="background:#f59e0b">AK</span><span style="background:#38bdf8">RS</span><span style="background:#a78bfa">MJ</span><span style="background:#34d399">TP</span></div></div>
+<div class="days"><span class="on">Mon</span><span class="">Tue</span><span class="on">Wed</span><span class="on">Thu</span><span class="">Fri</span><span class="">Sat</span><span class="">Sun</span></div>
+<div style="display:flex;align-items:center;gap:12px;margin-top:22px;font-size:15px;color:#3d4b49"><span style="width:10px;height:10px;border-radius:50%;background:#22a06b"></span>4 in the room · next session 7:00 pm<span class="sp"></span><b style="font-size:28px;color:#13201f">18:40</b></div>
+<div style="font-size:12px;color:#7a8784;margin-top:14px">Example room</div></div></div>
+<section><h2>Three steps, then just study.</h2><div class="stepsrow"><div class="st"><div class="stn">First</div><h3>Pick a scene</h3><p>A forest window, a night library, rain on glass.</p></div><div class="st"><div class="stn">Then</div><h3>Name what you're working on</h3><p>Add a goal, and the timer logs your minutes against it.</p></div><div class="st"><div class="stn">And</div><h3>Press start</h3><p>Focus, take the break, repeat. Your week adds up on its own.</p></div></div></section>
+<div class="cta"><h2>The rain is on. Your desk is ready.</h2><a class="btn pri" href="#">Start studying now</a></div>
+<footer><div class="logo" style="font-size:16px"><span class="mark" style="width:22px;height:22px"></span>StudyRoom</div><span class="sp"></span><a href="#">Start studying</a><a href="#">Solo Room</a><a href="#">Group rooms</a><a href="#">Sign in</a><a href="#">About</a></footer>
+</div></body></html>

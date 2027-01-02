@@ -6,6 +6,7 @@ import {
   Maximize, Minimize, Music, PanelLeft, Quote, Settings2, Timer, Users, X,
 } from "lucide-react";
 import FocusTimer from "./FocusTimer.jsx";
+import { Mark } from "./SiteChrome.jsx";
 import RoomsPanel from "./RoomsPanel.jsx";
 import RoomPlan, { RoomDetails, SharedClock } from "./RoomPlan.jsx";
 import PreferencesForm from "./PreferencesForm.jsx";
@@ -81,10 +82,10 @@ const drawerTitles = {
 function Sidebar({ page, navigate, accountName, signingOut, onSignOut, group }) {
   return (
     <nav id="solo-navigation" className="ws-sidebar" aria-label="Study navigation">
-      <a className="ws-brand" href="#home" aria-label="StudyRoom dashboard" title="StudyRoom">
-        <span className="sr-brand-mark" aria-hidden="true"><span /><span /></span>
+      <a className="ws-brand" href="#home" aria-label="StudyRoom, back to the room" title="StudyRoom">
+        <Mark />
       </a>
-      <a href="#home" title="Dashboard"><House aria-hidden="true" />Dashboard</a>
+      <a href="#home" title="Back to the room"><House aria-hidden="true" />Room</a>
       {pages.map(([id, Icon, label]) => (
         <button key={id} type="button" aria-current={page === id ? "page" : undefined}
           onClick={() => navigate(id)} title={group && id === "solo" ? "Room desk" : label}>

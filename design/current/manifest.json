@@ -1,0 +1,298 @@
+[
+  {
+    "id": "01-home",
+    "title": "Home / landing",
+    "route": "#home",
+    "note": "Hero, CTA buttons, Vanta globe, About section",
+    "viewport": "desktop",
+    "file": "01-home--desktop.png"
+  },
+  {
+    "id": "02-guest-room",
+    "title": "Guest study room",
+    "route": "#guest-room",
+    "note": "No-account timer on cloud background",
+    "viewport": "desktop",
+    "file": "02-guest-room--desktop.png"
+  },
+  {
+    "id": "03-sign-in",
+    "title": "Sign in",
+    "route": "#sign-in",
+    "note": "Email + password",
+    "viewport": "desktop",
+    "file": "03-sign-in--desktop.png"
+  },
+  {
+    "id": "04-sign-up",
+    "title": "Sign up",
+    "route": "#sign-up",
+    "note": "Name, email, password",
+    "viewport": "desktop",
+    "file": "04-sign-up--desktop.png"
+  },
+  {
+    "id": "05-home-signed-in",
+    "title": "Home (signed in)",
+    "route": "#home",
+    "note": "Header shows account name + Sign Out",
+    "viewport": "desktop",
+    "file": "05-home-signed-in--desktop.png"
+  },
+  {
+    "id": "06-solo-desk",
+    "title": "Solo Room — desk",
+    "route": "#solo-room",
+    "note": "Default workspace: timer, goals, quote, toolbar",
+    "viewport": "desktop",
+    "file": "06-solo-desk--desktop.png"
+  },
+  {
+    "id": "07-goals",
+    "title": "Study goals",
+    "route": "#solo-room?view=goals",
+    "note": "Task list detail view",
+    "viewport": "desktop",
+    "file": "07-goals--desktop.png"
+  },
+  {
+    "id": "08-group-rooms",
+    "title": "Group rooms",
+    "route": "#solo-room?view=rooms",
+    "note": "Private rooms list + create form",
+    "viewport": "desktop",
+    "file": "08-group-rooms--desktop.png"
+  },
+  {
+    "id": "09-history",
+    "title": "Study history",
+    "route": "#solo-room?view=history",
+    "note": "Past sessions",
+    "viewport": "desktop",
+    "file": "09-history--desktop.png"
+  },
+  {
+    "id": "10-stats",
+    "title": "Study statistics",
+    "route": "#solo-room?view=stats",
+    "note": "Weekly progress",
+    "viewport": "desktop",
+    "file": "10-stats--desktop.png"
+  },
+  {
+    "id": "11-settings",
+    "title": "Settings",
+    "route": "#solo-room?view=settings",
+    "note": "Timer preferences + appearance",
+    "viewport": "desktop",
+    "file": "11-settings--desktop.png"
+  },
+  {
+    "id": "12-profile",
+    "title": "Profile",
+    "route": "#solo-room?view=profile",
+    "note": "Name + email",
+    "viewport": "desktop",
+    "file": "12-profile--desktop.png"
+  },
+  {
+    "id": "14-drawer-backgrounds",
+    "title": "Backgrounds drawer",
+    "route": "#solo-room",
+    "note": "Scene picker",
+    "viewport": "desktop",
+    "file": "14-drawer-backgrounds--desktop.png"
+  },
+  {
+    "id": "15-drawer-sounds",
+    "title": "Ambient sounds drawer",
+    "route": "#solo-room",
+    "note": "Sound mixer",
+    "viewport": "desktop",
+    "file": "15-drawer-sounds--desktop.png"
+  },
+  {
+    "id": "16-drawer-settings",
+    "title": "Workspace settings drawer",
+    "route": "#solo-room",
+    "note": "Settings in a drawer",
+    "viewport": "desktop",
+    "file": "16-drawer-settings--desktop.png"
+  },
+  {
+    "id": "17-distraction-free",
+    "title": "Distraction-free mode",
+    "route": "#solo-room",
+    "note": "Controls hidden",
+    "viewport": "desktop",
+    "file": "17-distraction-free--desktop.png"
+  },
+  {
+    "id": "18-group-room-desk",
+    "title": "Group room — shared desk",
+    "route": "#solo-room?view=rooms/23d4e561-9382-4866-810e-eec08d0f6462",
+    "note": "Shared clock + group nav",
+    "viewport": "desktop",
+    "file": "18-group-room-desk--desktop.png"
+  },
+  {
+    "id": "19-group-room-details",
+    "title": "Group room — details",
+    "route": "#solo-room?view=rooms/23d4e561-9382-4866-810e-eec08d0f6462/details",
+    "note": "Schedule, setup, members",
+    "viewport": "desktop",
+    "file": "19-group-room-details--desktop.png"
+  },
+  {
+    "id": "01-home",
+    "title": "Home / landing",
+    "route": "#home",
+    "note": "Hero, CTA buttons, Vanta globe, About section",
+    "viewport": "mobile",
+    "file": "01-home--mobile.png"
+  },
+  {
+    "id": "02-guest-room",
+    "title": "Guest study room",
+    "route": "#guest-room",
+    "note": "No-account timer on cloud background",
+    "viewport": "mobile",
+    "file": "02-guest-room--mobile.png"
+  },
+  {
+    "id": "03-sign-in",
+    "title": "Sign in",
+    "route": "#sign-in",
+    "note": "Email + password",
+    "viewport": "mobile",
+    "file": "03-sign-in--mobile.png"
+  },
+  {
+    "id": "04-sign-up",
+    "title": "Sign up",
+    "route": "#sign-up",
+    "note": "Name, email, password",
+    "viewport": "mobile",
+    "file": "04-sign-up--mobile.png"
+  },
+  {
+    "id": "05-home-signed-in",
+    "title": "Home (signed in)",
+    "route": "#home",
+    "note": "Header shows account name + Sign Out",
+    "viewport": "mobile",
+    "file": "05-home-signed-in--mobile.png"
+  },
+  {
+    "id": "06-solo-desk",
+    "title": "Solo Room — desk",
+    "route": "#solo-room",
+    "note": "Default workspace: timer, goals, quote, toolbar",
+    "viewport": "mobile",
+    "file": "06-solo-desk--mobile.png"
+  },
+  {
+    "id": "07-goals",
+    "title": "Study goals",
+    "route": "#solo-room?view=goals",
+    "note": "Task list detail view",
+    "viewport": "mobile",
+    "file": "07-goals--mobile.png"
+  },
+  {
+    "id": "08-group-rooms",
+    "title": "Group rooms",
+    "route": "#solo-room?view=rooms",
+    "note": "Private rooms list + create form",
+    "viewport": "mobile",
+    "file": "08-group-rooms--mobile.png"
+  },
+  {
+    "id": "09-history",
+    "title": "Study history",
+    "route": "#solo-room?view=history",
+    "note": "Past sessions",
+    "viewport": "mobile",
+    "file": "09-history--mobile.png"
+  },
+  {
+    "id": "10-stats",
+    "title": "Study statistics",
+    "route": "#solo-room?view=stats",
+    "note": "Weekly progress",
+    "viewport": "mobile",
+    "file": "10-stats--mobile.png"
+  },
+  {
+    "id": "11-settings",
+    "title": "Settings",
+    "route": "#solo-room?view=settings",
+    "note": "Timer preferences + appearance",
+    "viewport": "mobile",
+    "file": "11-settings--mobile.png"
+  },
+  {
+    "id": "12-profile",
+    "title": "Profile",
+    "route": "#solo-room?view=profile",
+    "note": "Name + email",
+    "viewport": "mobile",
+    "file": "12-profile--mobile.png"
+  },
+  {
+    "id": "13-sidebar",
+    "title": "Solo Room — sidebar open",
+    "route": "#solo-room",
+    "note": "Navigation sidebar",
+    "viewport": "mobile",
+    "file": "13-sidebar--mobile.png"
+  },
+  {
+    "id": "14-drawer-backgrounds",
+    "title": "Backgrounds drawer",
+    "route": "#solo-room",
+    "note": "Scene picker",
+    "viewport": "mobile",
+    "file": "14-drawer-backgrounds--mobile.png"
+  },
+  {
+    "id": "15-drawer-sounds",
+    "title": "Ambient sounds drawer",
+    "route": "#solo-room",
+    "note": "Sound mixer",
+    "viewport": "mobile",
+    "file": "15-drawer-sounds--mobile.png"
+  },
+  {
+    "id": "16-drawer-settings",
+    "title": "Workspace settings drawer",
+    "route": "#solo-room",
+    "note": "Settings in a drawer",
+    "viewport": "mobile",
+    "file": "16-drawer-settings--mobile.png"
+  },
+  {
+    "id": "17-distraction-free",
+    "title": "Distraction-free mode",
+    "route": "#solo-room",
+    "note": "Controls hidden",
+    "viewport": "mobile",
+    "file": "17-distraction-free--mobile.png"
+  },
+  {
+    "id": "18-group-room-desk",
+    "title": "Group room — shared desk",
+    "route": "#solo-room?view=rooms/23d4e561-9382-4866-810e-eec08d0f6462",
+    "note": "Shared clock + group nav",
+    "viewport": "mobile",
+    "file": "18-group-room-desk--mobile.png"
+  },
+  {
+    "id": "19-group-room-details",
+    "title": "Group room — details",
+    "route": "#solo-room?view=rooms/23d4e561-9382-4866-810e-eec08d0f6462/details",
+    "note": "Schedule, setup, members",
+    "viewport": "mobile",
+    "file": "19-group-room-details--mobile.png"
+  }
+]

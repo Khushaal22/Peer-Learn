@@ -1,0 +1,126 @@
+<!doctype html><html><head><meta charset="utf-8"><title>A · Window seat</title><link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;600;700&amp;display=swap" rel="stylesheet"><style>body{margin:0}
+.a{--ease-out:cubic-bezier(.23,1,.32,1);width:1440px;background:#15130f;color:#f3eee6;font-family:"Schibsted Grotesk",system-ui,sans-serif;font-size:17px;line-height:1.55;position:relative}
+.a *{box-sizing:border-box}
+.a input{position:absolute;opacity:0;pointer-events:none}
+.a .hero{position:relative;height:880px;overflow:hidden;display:flex;flex-direction:column}
+.a .l{position:absolute;inset:0;background-size:cover;background-position:center;opacity:0;filter:blur(2px);transform:scale(1.015);transition:opacity 420ms ease,filter 420ms ease,transform 600ms var(--ease-out)}
+.a .shade{position:absolute;inset:0;background:linear-gradient(180deg,rgba(15,13,10,.7) 0,rgba(15,13,10,0) 18%),linear-gradient(90deg,rgba(15,13,10,.86) 0,rgba(15,13,10,.55) 36%,rgba(15,13,10,0) 62%),linear-gradient(0deg,rgba(15,13,10,.9) 0,rgba(15,13,10,0) 24%)}
+.a nav{position:relative;display:flex;align-items:center;gap:32px;padding:26px 64px;font-size:16px}
+.a .wm{display:flex;align-items:center;gap:10px;font-weight:700;font-size:20px;letter-spacing:-.01em;margin-right:16px}
+.a nav a{color:#d9d1c5;text-decoration:none}
+.a .sp{flex:1}
+.a .btn{display:inline-flex;align-items:center;height:50px;padding:0 22px;border-radius:8px;font-weight:600;font-size:17px;text-decoration:none;white-space:nowrap;transition:transform 160ms var(--ease-out),background-color 200ms ease;cursor:pointer}
+.a .btn:active{transform:scale(.97)}
+.a .pri{background:#f3eee6;color:#15130f}
+.a .line{color:#f3eee6;box-shadow:inset 0 0 0 1.5px rgba(243,238,230,.45)}
+.a .sm{height:40px;padding:0 16px;font-size:15px}
+@media(hover:hover) and (pointer:fine){.a .pri:hover{background:#fff}.a .line:hover{background:rgba(243,238,230,.08)}.a nav a:hover{color:#fff}}
+.a .copy{position:relative;margin-top:auto;padding:0 64px 44px;max-width:660px}
+.a h1{font-size:68px;line-height:1.02;letter-spacing:-.035em;margin:0 0 20px;font-weight:700}
+.a .lead{font-size:19px;color:#ddd5c9;margin:0 0 30px;max-width:540px}
+.a .ctas{display:flex;gap:12px;align-items:center}
+.a .note{display:block;font-size:15px;color:#b9ae9f;margin-top:14px}
+.a .timer{position:absolute;right:64px;top:150px;width:340px;background:#1d1a15;border-radius:12px;padding:22px 24px 20px;box-shadow:0 1px 0 rgba(255,255,255,.06) inset,0 24px 48px -12px rgba(0,0,0,.6)}
+.a .tabs{display:flex;gap:18px;font-size:14px;color:#9d927f;border-bottom:1px solid #2f2a22;padding-bottom:10px}
+.a .tabs b{color:#f3eee6;font-weight:600;box-shadow:0 11px 0 -9px #a8c69f}
+.a .clock{font-size:84px;font-weight:600;letter-spacing:-.03em;line-height:1;margin:22px 0 6px}
+.a .of{font-size:14px;color:#9d927f}
+.a .prog{height:3px;background:#2f2a22;border-radius:2px;margin:18px 0}
+.a .prog i{display:block;height:100%;width:27%;background:#a8c69f;border-radius:2px}
+.a .row{display:flex;align-items:center;gap:10px;font-size:15px}
+.a .row .k{color:#9d927f}
+.a .tb{display:flex;gap:8px;margin-top:18px}
+.a .tb span{flex:1;height:40px;border-radius:7px;display:grid;place-items:center;font-size:15px;font-weight:600;background:#2a251e}
+.a .tb span:first-child{background:#a8c69f;color:#15130f}
+.a .pick{position:absolute;right:64px;bottom:44px;display:flex;gap:6px;align-items:flex-end}
+.a .pick label{display:flex;flex-direction:column;gap:7px;width:84px;font-size:13px;line-height:1.25;color:#a89d8c;cursor:pointer;transition:color 200ms ease}
+.a .pick label i{display:block;height:58px;border-radius:6px;background-size:cover;background-position:center;transition:transform 160ms var(--ease-out)}
+.a .pick label:active i{transform:scale(.96)}
+.a .pick .cap{position:absolute;right:0;top:-30px;font-size:13px;color:#a89d8c}
+#s-cozy:checked~.hero .l-cozy{opacity:1;filter:blur(0);transform:scale(1)}#s-cozy:checked~.hero .pick label[for=s-cozy]{color:#f3eee6}#s-cozy:checked~.hero .pick label[for=s-cozy] i{outline:2px solid #f3eee6;outline-offset:2px}
+#s-rainy:checked~.hero .l-rainy{opacity:1;filter:blur(0);transform:scale(1)}#s-rainy:checked~.hero .pick label[for=s-rainy]{color:#f3eee6}#s-rainy:checked~.hero .pick label[for=s-rainy] i{outline:2px solid #f3eee6;outline-offset:2px}
+#s-mountains:checked~.hero .l-mountains{opacity:1;filter:blur(0);transform:scale(1)}#s-mountains:checked~.hero .pick label[for=s-mountains]{color:#f3eee6}#s-mountains:checked~.hero .pick label[for=s-mountains] i{outline:2px solid #f3eee6;outline-offset:2px}
+#s-anime:checked~.hero .l-anime{opacity:1;filter:blur(0);transform:scale(1)}#s-anime:checked~.hero .pick label[for=s-anime]{color:#f3eee6}#s-anime:checked~.hero .pick label[for=s-anime] i{outline:2px solid #f3eee6;outline-offset:2px}
+#s-city:checked~.hero .l-city{opacity:1;filter:blur(0);transform:scale(1)}#s-city:checked~.hero .pick label[for=s-city]{color:#f3eee6}#s-city:checked~.hero .pick label[for=s-city] i{outline:2px solid #f3eee6;outline-offset:2px}
+#s-library:checked~.hero .l-library{opacity:1;filter:blur(0);transform:scale(1)}#s-library:checked~.hero .pick label[for=s-library]{color:#f3eee6}#s-library:checked~.hero .pick label[for=s-library] i{outline:2px solid #f3eee6;outline-offset:2px}
+#s-nature:checked~.hero .l-nature{opacity:1;filter:blur(0);transform:scale(1)}#s-nature:checked~.hero .pick label[for=s-nature]{color:#f3eee6}#s-nature:checked~.hero .pick label[for=s-nature] i{outline:2px solid #f3eee6;outline-offset:2px}
+.a section{padding:120px 64px}
+.a h2{font-size:44px;line-height:1.06;letter-spacing:-.03em;margin:0;font-weight:700}
+.a .two{display:grid;grid-template-columns:400px minmax(0,1fr);gap:80px}
+.a .intro{font-size:18px;color:#c9bfb1;margin:20px 0 0}
+.a dl{margin:0;border-top:1px solid #3a342b}
+.a dl div{display:grid;grid-template-columns:200px minmax(0,1fr);gap:24px;padding:22px 0;border-bottom:1px solid #2a251e}
+.a dt{font-weight:600}
+.a dd{margin:0;color:#c9bfb1}
+.a .room{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:72px;align-items:end}
+.a .ph{position:relative;height:520px;border-radius:12px;background:url(../../frontend/public/scenes/library.jpg) center 40%/cover}
+.a .bar{position:absolute;left:20px;right:20px;bottom:20px;background:#1d1a15;border-radius:10px;padding:16px 20px;display:flex;align-items:center;gap:20px;box-shadow:0 20px 40px -12px rgba(0,0,0,.55)}
+.a .bar .t{font-size:44px;font-weight:600;letter-spacing:-.03em;line-height:1}
+.a .av{display:flex}.a .av span{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font-size:12px;font-weight:700;color:#15130f;margin-left:-7px;box-shadow:0 0 0 2px #1d1a15}
+.a .facts{margin:28px 0 0;display:grid;gap:0;border-top:1px solid #3a342b}
+.a .facts p{margin:0;padding:16px 0;border-bottom:1px solid #2a251e;color:#c9bfb1}
+.a .facts b{color:#f3eee6;font-weight:600}
+.a .ex{font-size:13px;color:#8c8272;margin-top:12px}
+.a .end{display:flex;align-items:center;gap:32px;padding:56px 64px;border-top:1px solid #2a251e}
+.a .end p{margin:0;font-size:26px;letter-spacing:-.02em;font-weight:600;flex:1}
+.a footer{display:flex;gap:28px;align-items:center;padding:28px 64px 36px;font-size:15px;color:#8c8272;border-top:1px solid #2a251e}
+.a footer a{color:#c9bfb1;text-decoration:none}
+.a.m{width:390px;font-size:16px}
+.a.m nav{padding:16px;gap:14px}
+.a.m nav a:nth-of-type(1),.a.m nav a:nth-of-type(2){display:none}
+.a.m .wm{margin-right:0;font-size:18px}
+.a.m .hero{height:auto;min-height:844px}
+.a.m .shade{background:linear-gradient(180deg,rgba(15,13,10,.65) 0,rgba(15,13,10,.1) 30%,rgba(15,13,10,.35) 48%,rgba(15,13,10,.94) 68%)}
+.a.m .timer{position:relative;right:auto;top:auto;width:auto;align-self:flex-end;margin:6px 16px 0;padding:12px 16px 14px;border-radius:10px}
+.a.m .tabs{border:0;padding:0;font-size:13px}.a.m .tabs span,.a.m .timer .row,.a.m .prog,.a.m .tb{display:none}
+.a.m .clock{font-size:40px;margin:6px 0 2px}
+.a.m .copy{padding:0 16px 22px;max-width:none}
+.a.m h1{font-size:40px;line-height:1.05;margin-bottom:14px}
+.a.m .lead{font-size:16px;margin-bottom:22px}
+.a.m .ctas{flex-direction:column;align-items:stretch;gap:10px}
+.a.m .btn{justify-content:center}
+.a.m .sm{height:40px;font-size:14px;padding:0 14px}
+.a.m .note{text-align:center}
+.a.m .pick{position:relative;right:auto;bottom:auto;padding:0 16px 28px;overflow-x:auto;gap:8px;scrollbar-width:none}
+.a.m .pick label{flex:none;width:92px}
+.a.m .pick .cap{display:none}
+.a.m section{padding:64px 16px}
+.a.m h2{font-size:32px}
+.a.m .intro{font-size:16px;margin-top:14px}
+.a.m .two{grid-template-columns:minmax(0,1fr);gap:28px}
+.a.m dl div{grid-template-columns:minmax(0,1fr);gap:4px;padding:16px 0}
+.a.m .room{grid-template-columns:minmax(0,1fr);gap:32px}
+.a.m .ph{height:300px}
+.a.m .bar{left:12px;right:12px;bottom:12px;padding:12px 14px;gap:12px}
+.a.m .bar .t{font-size:32px}
+.a.m .av span{width:28px;height:28px;font-size:11px}
+.a.m .end{flex-direction:column;align-items:stretch;padding:40px 16px;gap:20px}
+.a.m .end p{font-size:22px}
+.a.m footer{flex-wrap:wrap;padding:24px 16px 32px;gap:12px 20px}
+.a.m footer .sp{flex-basis:100%;height:0}
+@media(prefers-reduced-motion:reduce){.a .l{transition:opacity 200ms ease;filter:none;transform:none}.a .btn:active,.a .pick label:active i{transform:none}}
+</style></head><body><div class="a m">
+<input type="radio" name="scene" id="s-cozy" checked><input type="radio" name="scene" id="s-rainy"><input type="radio" name="scene" id="s-mountains"><input type="radio" name="scene" id="s-anime"><input type="radio" name="scene" id="s-city"><input type="radio" name="scene" id="s-library"><input type="radio" name="scene" id="s-nature">
+<div class="hero">
+<div class="l l-cozy" style="background-image:url(../../frontend/public/scenes/cozy.jpg)"></div><div class="l l-rainy" style="background-image:url(../../frontend/public/scenes/rainy.jpg)"></div><div class="l l-mountains" style="background-image:url(../../frontend/public/scenes/mountains.jpg)"></div><div class="l l-anime" style="background-image:url(../../frontend/public/scenes/anime.jpg)"></div><div class="l l-city" style="background-image:url(../../frontend/public/scenes/city.jpg)"></div><div class="l l-library" style="background-image:url(../../frontend/public/scenes/library.jpg)"></div><div class="l l-nature" style="background-image:url(../../frontend/public/scenes/nature.jpg)"></div>
+<div class="shade"></div>
+<nav><div class="wm"><svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true"><rect x="2" y="3" width="22" height="20" rx="3" fill="none" stroke="#f3eee6" stroke-width="2"/><path d="M13 3v20M2 13h22" stroke="#f3eee6" stroke-width="2"/><rect x="4" y="5" width="7" height="6" fill="#a8c69f"/></svg>StudyRoom</div><a href="#">Scenes</a><a href="#">Group rooms</a><span class="sp"></span><a href="#">Sign in</a><a class="btn pri sm" href="#">Start studying</a></nav>
+<div class="timer"><div class="tabs"><b>Focus</b><span>Short break</span><span>Long break</span></div>
+<div class="clock">18:07</div><div class="of">of 25:00</div><div class="prog"><i></i></div>
+<div class="row"><span class="k">On</span>Biology, chapter 4 notes</div>
+<div class="row" style="margin-top:6px"><span class="k">Sound</span>Rain 40%, Fireplace 20%</div>
+<div class="tb"><span>Pause</span><span>Skip</span></div></div>
+<div class="copy"><h1>A focus timer that sits in front of a view.</h1>
+<p class="lead">Work for 25 minutes, rest for 5. Pick where you'd rather be, turn on the rain, and bring the people you study with.</p>
+<div class="ctas"><a class="btn pri" href="#">Start studying</a><a class="btn line" href="#">Open your Solo Room</a></div><span class="note">No account needed to start.</span></div>
+<div class="pick"><span class="cap">Try a scene</span><label for="s-cozy"><i style="background-image:url(../../frontend/public/scenes/cozy.jpg)"></i>Forest Workspace</label><label for="s-rainy"><i style="background-image:url(../../frontend/public/scenes/rainy.jpg)"></i>Lakeside Study</label><label for="s-mountains"><i style="background-image:url(../../frontend/public/scenes/mountains.jpg)"></i>Mountain Sunset</label><label for="s-anime"><i style="background-image:url(../../frontend/public/scenes/anime.jpg)"></i>Mount Fuji at Dusk</label><label for="s-city"><i style="background-image:url(../../frontend/public/scenes/city.jpg)"></i>Anime Study Vibe</label><label for="s-library"><i style="background-image:url(../../frontend/public/scenes/library.jpg)"></i>Kashi</label><label for="s-nature"><i style="background-image:url(../../frontend/public/scenes/nature.jpg)"></i>Twilight Drive</label></div>
+</div>
+<section><div class="two"><div><h2>What's on the desk</h2><p class="intro">The guest timer works straight away. Make an account and it becomes your Solo Room, where all of this is saved.</p></div>
+<dl><div><dt>Timer</dt><dd>Focus, short break and long break. 25, 5 and 15 minutes until you change them.</dd></div><div><dt>Goals</dt><dd>Write down what you're working on. Every session is logged against it.</dd></div><div><dt>History</dt><dd>Each session and break, with today's and this week's totals and time per subject.</dd></div><div><dt>Scenes</dt><dd>Seven paintings and photographs, or upload your own image or video. Brightness, overlay and blur are yours to set.</dd></div><div><dt>Sounds</dt><dd>Rain, Thunderstorm, Forest, Ocean waves, Café, White noise, Fireplace, Lo-fi. Turn on as many as you like and mix the volumes.</dd></div><div><dt>Distraction-free</dt><dd>One switch hides everything except the clock.</dd></div></dl></div></section>
+<section style="padding-top:0"><div class="room"><div class="ph"><div class="bar"><div><div style="font-size:13px;color:#9d927f;margin-bottom:4px">Thursday biology group · Focus</div><div class="t">18:40</div></div><span class="sp"></span><div class="av"><span style="background:#e9b872">AK</span><span style="background:#8fb8d8">RS</span><span style="background:#c4a7e7">MJ</span><span style="background:#a8c69f">TP</span></div></div></div>
+<div><h2>Group rooms</h2><p class="intro">A private room for the people you study with. When someone starts the clock, it starts for everyone in the room.</p>
+<div class="facts"><p><b>Shared timer and scene.</b> The room owner picks the background, a suggested sound and which widgets show.</p><p><b>A weekly schedule.</b> Choose the days and a start time, like Mon, Wed and Thu at 7 pm.</p><p><b>Who's here.</b> See which members are in the room right now.</p></div>
+<div class="ex">Example room</div></div></div></section>
+<div class="end"><p>Start a session now. You can make an account later.</p><a class="btn pri" href="#">Start studying</a></div>
+<footer><div class="wm" style="font-size:16px;color:#f3eee6"><svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true"><rect x="2" y="3" width="22" height="20" rx="3" fill="none" stroke="#f3eee6" stroke-width="2"/><path d="M13 3v20M2 13h22" stroke="#f3eee6" stroke-width="2"/><rect x="4" y="5" width="7" height="6" fill="#a8c69f"/></svg>StudyRoom</div><span class="sp"></span><a href="#">Start studying</a><a href="#">Solo Room</a><a href="#">Group rooms</a><a href="#">Sign in</a><a href="#">About</a></footer>
+</div></body></html>

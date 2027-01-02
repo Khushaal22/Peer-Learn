@@ -353,7 +353,7 @@ export default function StudyPanel({
                         <li key={row.id}>
                             <strong>{row.task_title ?? titles.get(row.task_id) ?? "Study task"}</strong>
                             <p>
-                                {row.outcome === "done" ? "Done" : "Carried forward"}
+                                {row.outcome === "done" ? "Done" : row.outcome === "focus" ? "Focus session" : "Carried forward"}
                                 {" · "}Focus {durationText(row.focus_ms)}
                                 {" · "}Break {durationText(row.break_ms)}
                             </p>

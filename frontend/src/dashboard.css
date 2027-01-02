@@ -1,5 +1,5 @@
 :root {
-  font-family: "Segoe UI", system-ui, sans-serif;
+  font-family: "Schibsted Grotesk", "Segoe UI", system-ui, sans-serif;
   color: #27213a;
   background: #f8f6fb;
   font-synthesis: none;
@@ -195,49 +195,6 @@ a {
   padding-block: clamp(1.5rem, 4vw, 3.5rem) 3rem;
 }
 
-#home {
-  background: #f3edfc;
-  min-height: calc(100svh - 4.75rem);
-  padding-top: 0;
-}
-
-#home .sr-hero {
-  border: none;
-  border-radius: 0;
-  background: radial-gradient(ellipse at 75% 50%, #deccfa, transparent 55%);
-  padding-inline: max(1.5rem, (100% - 72rem) / 2);
-  min-height: clamp(34rem, 68svh, 44rem);
-}
-
-.home-globe {
-  position: absolute;
-  inset: 0;
-  max-height: 51vw;
-  margin-block: auto;
-  pointer-events: none;
-  mask-image: linear-gradient(to right, #0001, #0002 38%, black 60%),
-              linear-gradient(transparent, black 10% 82%, transparent);
-  mask-composite: intersect;
-}
-
-@media (max-width: 48rem) {
-  #home .sr-hero {
-    padding-inline: 1rem;
-    min-height: auto;
-    background: transparent;
-  }
-  .home-globe {
-    position: relative;
-    width: 115%;
-    max-height: none;
-    height: clamp(15rem, 66vw, 21rem);
-    right: 17%;
-    left: auto;
-    margin-top: 1rem;
-    mask-image: linear-gradient(transparent, black 10% 82%, transparent);
-  }
-  #home .sr-about { padding-top: 1rem; }
-}
 
 @media (30rem <= width <= 48rem) {
   .home-globe { right: 26%; }
@@ -336,77 +293,6 @@ a {
 
 .sr-room h1 {
   font-size: clamp(2.8rem, 6vw, 5rem);
-}
-
-/* The room heading receives route focus but is not an interactive control. */
-.sr-guest-room #room-title:focus {
-  outline: none;
-}
-
-.sr-guest-page {
-  min-height: calc(100svh - 4.75rem);
-  padding-block: clamp(1rem, 4vw, 3rem);
-  background: linear-gradient(#9ad5f1, #f7f2ff);
-  clip-path: inset(0);
-}
-
-.guest-clouds {
-  position: fixed;
-  inset: 0;
-  pointer-events: none;
-}
-
-.sr-hero.sr-guest-room {
-  grid-template-columns: minmax(0, 36rem);
-  background: transparent;
-  border: none;
-  overflow: visible;
-}
-
-.sr-guest-room .sr-hero-content {
-  padding-inline: clamp(1rem, 3vw, 2.5rem);
-  background: rgb(255 255 255 / 68%);
-  border: 1px solid #ffffffb3;
-  border-radius: inherit;
-  box-shadow: 0 16px 55px #2036571a;
-  padding-block: clamp(1.5rem, 5vw, 3.5rem);
-}
-
-.sr-guest-desk.desk {
-  margin-block: 1.5rem;
-  min-height: 0;
-  padding: 0;
-  background: transparent;
-}
-
-.sr-guest-desk .timer-card {
-  min-height: 0;
-  padding: clamp(0.75rem, 3vw, 1.5rem);
-}
-
-.sr-guest-desk .timer-card h2 {
-  margin: 0 0 0.75rem;
-  font-size: 1.1rem;
-}
-
-.sr-guest-desk .countdown {
-  font-size: clamp(3rem, 8vw, 5rem);
-}
-
-.sr-guest-desk p {
-  margin: 0.6rem auto;
-  color: inherit;
-  font-size: 0.9rem;
-}
-
-.sr-guest-desk .sr-guest-tasks summary {
-  width: fit-content;
-  color: var(--ink);
-  font-weight: 650;
-}
-
-.sr-guest-desk .sr-guest-tasks[open] summary {
-  margin-bottom: 0.75rem;
 }
 
 .sr-dialog {

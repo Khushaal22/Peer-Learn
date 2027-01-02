@@ -1,20 +1,17 @@
-import { lazy, Suspense, useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
 import AuthPage from "./components/AuthPage.jsx";
-import FocusTimer from "./components/FocusTimer.jsx";
-import VantaBackground from "./components/VantaBackground.jsx";
-import { defaultPreferences } from "./lib/preferences.js";
-import { readStorage } from "./lib/storage.js";
 import "./app.css";
 import "./solo.css";
+import { requestRoom } from "./lib/rooms.js";
 import { supabase } from "./lib/supabase.js";
 import "./dashboard.css";
 import "./auth.css";
+import "./room.css";
 
 const SoloRoom = lazy(() => import("./components/SoloRoom.jsx"));
-const AboutReveal = lazy(() => import("./components/AboutReveal.jsx"));
+const Room = lazy(() => import("./components/Room.jsx"));
 
 const homeRoute = "#home";
-const guestRoute = "#guest-room";
 const soloRoute = "#solo-room";
 
 function authRoute(mode, returnToSolo = false) {
@@ -27,6 +24,63 @@ function readRoute() {
   return { page, returnToSolo, workspace: new URLSearchParams(query).get("view") };
 }
 
+// A shared room, or an invite to one. Both need an account, so the link is
+// kept while the visitor signs in or signs up.
+const groupPattern = /^room\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/i;
+const joinPattern = /^join\/([a-f0-9]{20})$/i;
+const afterSignInKey = "studyroom:after-sign-in";
+
+function keepForAfterSignIn(hash) {
+  try {
+    window.sessionStorage.setItem(afterSignInKey, hash);
+  } catch { /* without storage the visitor lands in their own room and can open the link again */ }
+}
+
+function hasInvite() {
+  try {
+    return joinPattern.test(window.sessionStorage.getItem(afterSignInKey)?.slice(1) ?? "");
+  } catch {
+    return false;
+  }
+}
+
+function takeAfterSignIn() {
+  try {
+    const hash = window.sessionStorage.getItem(afterSignInKey);
+    window.sessionStorage.removeItem(afterSignInKey);
+    const page = hash?.slice(1) ?? "";
+    return groupPattern.test(page) || joinPattern.test(page) ? hash : null;
+  } catch {
+    return null;
+  }
+}
+
+function JoinRoom({ session, code, onJoined }) {
+  const [problem, setProblem] = useState("");
+  useEffect(() => {
+    let stopped = false;
+    requestRoom(session, "/join", { method: "POST", body: { code } })
+      .then((answer) => {
+        if (!stopped) onJoined(answer.room_id);
+      })
+      .catch((error) => {
+        if (!stopped) setProblem(error.status === 404 || error.status === 409 ? error.message : "The room could not be reached. Check your connection and try the link again.");
+      });
+    return () => {
+      stopped = true;
+    };
+  }, [code]);
+
+  return (
+    <main className="au">
+      <div className="au-wait" role={problem ? "alert" : "status"}>
+        <p>{problem || "Joining the room…"}</p>
+        {problem && <p className="au-help"><a href="#home">Go to your own room</a></p>}
+      </div>
+    </main>
+  );
+}
+
 function replaceRoute(hash) {
   window.history.replaceState(window.history.state, "", hash);
   return readRoute();
@@ -37,131 +91,6 @@ function getAccountName(user) {
   return typeof name === "string" && name.trim() ? name.trim() : "";
 }
 
-function Header({ session, ready, signingOut, onSignOut }) {
-  const name = session ? getAccountName(session.user) : "";
-
-  return (
-    <header className="sr-header">
-      <div className="sr-shell sr-nav sr-nav-auth">
-        <a className="sr-brand" href={homeRoute}>
-          <span className="sr-brand-mark" aria-hidden="true">
-            <span />
-            <span />
-          </span>
-          StudyRoom
-        </a>
-
-        {session ? (
-          <div className="sr-account-controls">
-            {name ? (
-              <span className="sr-account sr-account-name" title={name}>
-                {name}
-              </span>
-            ) : (
-              <span className="sr-account-icon" role="img" aria-label="Your account">
-                {(session.user.email?.trim().charAt(0) || "U").toUpperCase()}
-              </span>
-            )}
-
-            <button
-              className="sr-button sr-button-outline"
-              type="button"
-              onClick={onSignOut}
-              disabled={signingOut}
-            >
-              {signingOut ? "Signing out…" : "Sign Out"}
-            </button>
-          </div>
-        ) : ready ? (
-          <a className="sr-button sr-button-outline" href={authRoute("sign-in")}>
-            Sign In
-          </a>
-        ) : (
-          <span className="sr-nav-placeholder" aria-hidden="true" />
-        )}
-      </div>
-    </header>
-  );
-}
-
-function Dashboard({ onSoloRoom }) {
-  const about = useRef(null);
-  return (
-    <main id="home" className="sr-dashboard">
-      <section className="sr-hero" aria-labelledby="welcome-title">
-        <div className="sr-hero-content">
-          <h1 id="welcome-title">
-            A quiet place
-            <br />
-            to <em>focus.</em>
-          </h1>
-          <p>
-            Make room for deep work, one study session at a time.
-            Settle in and give your attention to what matters.
-          </p>
-
-          <div className="sr-actions">
-            <button className="sr-button sr-button-primary" type="button" onClick={onSoloRoom}>
-              Solo Room <span aria-hidden="true">↗</span>
-            </button>
-            <a className="sr-button sr-button-secondary" href="#guest-room">
-              Start Study <span aria-hidden="true">→</span>
-            </a>
-          </div>
-
-          <p className="sr-hero-note">Start Study opens a guest room instantly.</p>
-        </div>
-
-        <VantaBackground scene="globe" className="home-globe" />
-      </section>
-
-      <section ref={about} id="about" className="sr-shell sr-about" aria-labelledby="about-title">
-        <h2 id="about-title">About StudyRoom</h2>
-        <p>
-          StudyRoom is a distraction-free space for individual study. Open a room,
-          settle into your work, and build a more focused study routine at your own pace.
-        </p>
-      </section>
-      <Suspense fallback={null}><AboutReveal section={about} /></Suspense>
-    </main>
-  );
-}
-
-function GuestStudySpace() {
-  const title = useRef(null);
-  const [preferences] = useState(() => ({
-    ...defaultPreferences,
-    ...readStorage("studyroom:guest:preferences", {}),
-  }));
-
-  useEffect(() => {
-    title.current?.focus();
-  }, []);
-
-  return (
-    <main className="sr-guest-page">
-      <VantaBackground scene="clouds" className="guest-clouds" />
-      <section className="sr-shell sr-hero sr-room sr-guest-room" aria-labelledby="room-title">
-        <div className="sr-hero-content">
-          <h1 id="room-title" ref={title} tabIndex={-1}>Guest study room</h1>
-          <div className="desk sr-guest-desk" data-theme={preferences.theme}>
-            <FocusTimer
-              preferences={preferences}
-              storageKey="studyroom:guest:timer"
-              session={null}
-              startImmediately
-              collapseStudy
-            />
-          </div>
-          <a className="sr-button sr-button-secondary" href={homeRoute}>
-            <span aria-hidden="true">←</span> Back to Home
-          </a>
-        </div>
-      </section>
-    </main>
-  );
-}
-
 export default function App() {
   const [route, setRoute] = useState(readRoute);
   const [session, setSession] = useState(null);
@@ -169,8 +98,9 @@ export default function App() {
   const [signingOut, setSigningOut] = useState(false);
   const [signOutError, setSignOutError] = useState("");
   const inSolo = route.page === "solo-room";
-  const inGuest = route.page === "guest-room";
   const inAuth = route.page === "sign-in" || route.page === "sign-up";
+  const groupId = groupPattern.exec(route.page ?? "")?.[1].toLowerCase() ?? null;
+  const joinCode = joinPattern.exec(route.page ?? "")?.[1].toLowerCase() ?? null;
 
   useEffect(() => {
     function handleNavigation() {
@@ -197,22 +127,13 @@ export default function App() {
 
     if (inSolo && !session) {
       setRoute(replaceRoute(authRoute("sign-in", true)));
+    } else if ((groupId || joinCode) && !session) {
+      keepForAfterSignIn(window.location.hash);
+      setRoute(replaceRoute(authRoute("sign-in")));
     } else if (inAuth && session) {
-      setRoute(replaceRoute(route.returnToSolo ? soloRoute : homeRoute));
+      setRoute(replaceRoute(route.returnToSolo ? soloRoute : takeAfterSignIn() ?? homeRoute));
     }
-  }, [ready, signingOut, inSolo, inAuth, session, route.returnToSolo]);
-
-  useEffect(() => {
-    if (route.page === "about") {
-      document.getElementById("about")?.scrollIntoView();
-    } else {
-      window.scrollTo(0, 0);
-    }
-  }, [route.page]);
-
-  function openSoloRoom() {
-    window.location.hash = soloRoute;
-  }
+  }, [ready, signingOut, inSolo, inAuth, session, route.returnToSolo, groupId, joinCode]);
 
   async function signOut() {
     if (!supabase || signingOut) return;
@@ -233,13 +154,9 @@ export default function App() {
     }
   }
 
-  let content = <Dashboard onSoloRoom={openSoloRoom} />;
-
-  if (inGuest) {
-    content = <GuestStudySpace />;
-  } else if (inSolo && session) {
+  if (inSolo && session) {
     return (
-      <Suspense fallback={<main className="sr-shell" role="status">Loading Solo Room…</main>}>
+      <Suspense fallback={<main className="au" role="status"><p className="au-wait">Loading Solo Room…</p></main>}>
         <SoloRoom
           key={session.user.id}
           view={route.workspace}
@@ -251,41 +168,40 @@ export default function App() {
         />
       </Suspense>
     );
-  } else if (inAuth && ready && !session) {
-    const signingUp = route.page === "sign-up";
+  }
 
-    content = (
+  if (inSolo || inAuth) {
+    const signingUp = route.page === "sign-up";
+    return (
       <AuthPage
         key={route.page}
+        waiting={!ready || Boolean(session) || inSolo}
+        invited={hasInvite()}
         signingUp={signingUp}
-        alternateHref={authRoute(
-          signingUp ? "sign-in" : "sign-up",
-          route.returnToSolo,
-        )}
+        alternateHref={authRoute(signingUp ? "sign-in" : "sign-up", route.returnToSolo)}
       />
-    );
-  } else if (inSolo || inAuth) {
-    content = (
-      <main className="sr-shell sr-dashboard">
-        <p role="status">Checking your session…</p>
-      </main>
     );
   }
 
+  if (joinCode) {
+    if (!session) return <main className="au" role="status"><p className="au-wait">Checking your session…</p></main>;
+    return <JoinRoom key={joinCode} session={session} code={joinCode} onJoined={(id) => setRoute(replaceRoute(`#room/${id}`))} />;
+  }
+
+  // Everything else, including old links such as #guest-room, opens the room.
   return (
-    <div className="sr-app">
-      <Header
-        session={session}
-        ready={ready}
-        signingOut={signingOut}
-        onSignOut={signOut}
-      />
-
-      {signOutError && (
-        <p className="sr-shell sr-auth-error" role="alert">{signOutError}</p>
-      )}
-
-      {content}
-    </div>
+    <>
+      {signOutError && <p className="rm-alert" role="alert">{signOutError}</p>}
+      <Suspense fallback={<main className="rm" data-status="loading"><div className="rm-sky" /></main>}>
+        <Room
+          session={session}
+          ready={ready}
+          groupId={session ? groupId : null}
+          accountName={session ? getAccountName(session.user) : ""}
+          signingOut={signingOut}
+          onSignOut={signOut}
+        />
+      </Suspense>
+    </>
   );
 }

@@ -1,13 +1,13 @@
 .ws.desk {
   --ws-ease: cubic-bezier(0.22, 1, 0.36, 1);
   --rail: 6.1rem;
-  --glass: 31 28 38;
-  --field: #302a3a;
-  --line: #ffffff25;
-  --text: #fbf8ff;
-  --muted: #d2c9df;
-  --accent: #b89cea;
-  --on-accent: #27183e;
+  --glass: 37 32 74;
+  --field: #2f2a5a;
+  --line: #f1edff29;
+  --text: #f1edff;
+  --muted: #c4bce3;
+  --accent: #c3b4f2;
+  --on-accent: #2a2350;
   --focus-text: var(--text);
   --control: var(--field);
   position: relative;
@@ -18,29 +18,30 @@
   min-height: 0;
   overflow: hidden;
   padding: 0;
-  background: #222533;
+  background: #1a1638;
+  font-family: "Schibsted Grotesk", system-ui, sans-serif;
   color-scheme: dark;
 }
 
 .ws.desk[data-theme="light"] {
-  --glass: 252 248 255;
-  --field: #f1ebfa;
-  --line: #67518439;
-  --text: #251c33;
-  --muted: #554864;
-  --accent: #563b85;
+  --glass: 255 253 250;
+  --field: #f1eefa;
+  --line: #3a335029;
+  --text: #3a3350;
+  --muted: #5d5676;
+  --accent: #4a3f7a;
   --on-accent: #fff;
   color-scheme: light;
 }
 
 @media (prefers-color-scheme: light) {
   .ws.desk[data-theme="system"] {
-    --glass: 252 248 255;
-    --field: #f1ebfa;
-    --line: #67518439;
-    --text: #251c33;
-    --muted: #554864;
-    --accent: #563b85;
+    --glass: 255 253 250;
+    --field: #f1eefa;
+    --line: #3a335029;
+    --text: #3a3350;
+    --muted: #5d5676;
+    --accent: #4a3f7a;
     --on-accent: #fff;
     color-scheme: light;
   }
@@ -99,8 +100,8 @@
   gap: 0.38rem;
   overflow: auto;
   padding: 0.9rem 0.5rem;
-  background: rgb(24 20 32 / 92%);
-  color: #efe9f9;
+  background: rgb(26 22 56 / 94%);
+  color: #f1edff;
   border-right: 1px solid #ffffff24;
 }
 
@@ -124,7 +125,7 @@
 
 .ws-sidebar svg { width: 1.12rem; height: 1.12rem; }
 .ws-sidebar .ws-brand { margin-bottom: 0.55rem; }
-.ws-sidebar [aria-current="page"] { color: #f7f0ff; background: #563b85; }
+.ws-sidebar [aria-current="page"] { color: #2a2350; background: #c3b4f2; }
 .ws-sidebar button:hover, .ws-sidebar a:hover { border-color: #d9bfff75; }
 .ws-sidebar-spacer { margin-top: auto; }
 .ws .ws-menu { display: none; }
